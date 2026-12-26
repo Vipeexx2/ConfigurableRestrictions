@@ -30,7 +30,6 @@ public class Plugin : BasePlugin
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
-        ReticleSize.Start(Log, Config);
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
@@ -61,7 +60,6 @@ public class Plugin : BaseUnityPlugin
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Logger, settings.Entry("RemoveAimZoomRestrictions"));
-        ReticleSize.Start(Logger, Config);
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);

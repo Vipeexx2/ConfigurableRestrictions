@@ -71,7 +71,7 @@ Two options work the other way around, and make you lose more when you die:
 | `DropSecureContainerOnDeath` | You lose your secure container and everything in it | off |
 | `DropSpecialSlotsOnDeath` | You lose what is in your special slots, except the head-mounted camera | off |
 
-The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu, and so does the size of the reticle in every sight: a slider from 50 to 300 percent that leaves the scope itself alone.
+The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu.
 
 ## Install
 
