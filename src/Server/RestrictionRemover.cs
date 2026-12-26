@@ -55,7 +55,7 @@ public record ModConfig : IRequestData
     public bool RemoveInsuranceRestrictions { get; init; }
     public bool RemoveWeightRestrictions { get; init; }
     public bool RemoveFreeLookRestrictions { get; init; }
-    public bool RemoveFieldOfViewRestrictions { get; init; }
+    public bool RemoveFieldOfViewRestrictions { get; init; } = true;
     public bool RemovePurchaseLimitRestrictions { get; init; }
     public bool DropSecureContainerOnDeath { get; init; }
     public bool DropSpecialSlotsOnDeath { get; init; }
@@ -120,6 +120,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
                 Config = new ModConfig
                 {
                     RemoveHeadwearRestrictions = false, RemoveFaceCoverRestrictions = false, RemoveEyewearRestrictions = false, RemoveHeadsetRestrictions = false,
+                    RemoveFieldOfViewRestrictions = false,
                 };
                 return Task.CompletedTask;
             }

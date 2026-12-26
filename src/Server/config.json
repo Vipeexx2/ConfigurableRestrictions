@@ -65,7 +65,8 @@
   "RemoveFreeLookRestrictions": false,
 
   // The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75.
-  "RemoveFieldOfViewRestrictions": false,
+  // Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix.
+  "RemoveFieldOfViewRestrictions": true,
 
   // Buy as much as you want of everything traders sell. There is no limit until the next restock, and nothing runs out.
   // Fence is the exception: he sells single used items.

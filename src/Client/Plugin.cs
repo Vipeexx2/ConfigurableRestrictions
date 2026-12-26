@@ -15,10 +15,12 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin("com.vipeexx2.restrictionremover", "Configurable restrictions", "1.0.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.0.0")]
 #if SPT5
 public class Plugin : BasePlugin
 {
+    internal const string Guid = "com.vipeexx2.restrictionremover";
+
     public override void Load()
     {
         var settings = new SettingsSync(Config, Log);
@@ -26,6 +28,8 @@ public class Plugin : BasePlugin
         InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
+        // The other mods are only known once all of them are loaded.
+        IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
         var runner = AddComponent<ClippingFixRunner>();
         ClippingFix.Start(Config, Log, on => runner.enabled = on);
     }
@@ -42,6 +46,8 @@ public class ClippingFixRunner : UnityEngine.MonoBehaviour
 #else
 public class Plugin : BaseUnityPlugin
 {
+    internal const string Guid = "com.vipeexx2.restrictionremover";
+
     private void Awake()
     {
         var settings = new SettingsSync(Config, Logger);
@@ -49,7 +55,15 @@ public class Plugin : BaseUnityPlugin
         InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
+        StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);
+    }
+
+    // The other mods are only known once all of them are loaded, which is before the next frame.
+    private System.Collections.IEnumerator AfterLoading()
+    {
+        yield return null;
+        FieldOfView.MakeRoomFor(BepInEx.Bootstrap.Chainloader.PluginInfos.Values.Select(plugin => plugin.Metadata), Config);
     }
 
     private void Update() => ClippingFix.Tick();
@@ -96,7 +110,7 @@ internal sealed class SettingsSync
         Add("RemoveWeightRestrictions", "Weight", false, "Weight never slows you down, tires you out or makes you sluggish, however much you carry. You also gain no Strength from moving around overweight.");
         Add("RemovePurchaseLimitRestrictions", "Trader purchase limits", false, "Buy as much as you want of everything traders sell. Fence is the exception: he sells single used items.");
         Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
-        Add("RemoveFieldOfViewRestrictions", "Field of view", false, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it.", LiveSection);
+        Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
         Add("DropSecureContainerOnDeath", "Drop secure container", false, "You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.", DeathSection);
         Add("DropSpecialSlotsOnDeath", "Drop special slots", false, "You lose what is in your special slots when you die. The head-mounted camera always stays.", DeathSection);
 

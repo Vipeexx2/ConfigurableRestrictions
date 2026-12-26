@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Bsg.GameSettings;
@@ -20,6 +23,8 @@ internal static class FieldOfView
     // Aiming takes 15 off, and from about 160 the picture is stretched beyond use.
     private const int Min = 20;
     private const int Max = 150;
+    // Marks a mod that was found while the option was already off.
+    private const char AlreadyOff = '-';
 
     private static ManualLogSource _log;
     private static ConfigEntry<bool> _enabled;
@@ -32,6 +37,43 @@ internal static class FieldOfView
         _enabled.SettingChanged += (_, _) => Patch();
         Patch();
     }
+
+    // Another field of view mod does the same job, so this option turns itself off when one is installed.
+    // Only once per mod: whoever turns it on again afterwards keeps it. If this turned it off, it comes back on when that mod is gone.
+    public static void MakeRoomFor(IEnumerable<BepInPlugin> plugins, ConfigFile config)
+    {
+        try
+        {
+            var other = plugins.FirstOrDefault(plugin => plugin != null && plugin.GUID != Plugin.Guid && (IsFieldOfView(plugin.GUID) || IsFieldOfView(plugin.Name)));
+            var hidden = new ConfigDescription("Used by the mod itself. The field of view mod that this mod made room for.", null, new ConfigurationManagerAttributes());
+            var madeRoomFor = config.Bind("Internal", "Other field of view mod", "", hidden);
+            var before = madeRoomFor.Value;
+            if (before.TrimStart(AlreadyOff) == (other?.GUID ?? ""))
+            {
+                return;
+            }
+
+            var wasOn = _enabled.Value;
+            madeRoomFor.Value = other == null ? "" : wasOn ? other.GUID : AlreadyOff + other.GUID;
+            if (other != null && wasOn)
+            {
+                _enabled.Value = false;
+                _log?.LogInfo("Field of view: turned off, because " + other.Name + " is installed. You can turn it on again in the F12 menu.");
+            }
+            else if (other == null && before[0] != AlreadyOff && !wasOn)
+            {
+                _enabled.Value = true;
+                _log?.LogInfo("Field of view: the other mod is gone, so the option is on again.");
+            }
+        }
+        catch (Exception e)
+        {
+            _log?.LogWarning("Field of view: " + e);
+        }
+    }
+
+    private static bool IsFieldOfView(string name) =>
+        name != null && Regex.IsMatch(name, "fov|field[ ._-]?of[ ._-]?view", RegexOptions.IgnoreCase);
 
     // Only hooks into the game once the option is on.
     private static void Patch()
@@ -99,4 +141,10 @@ internal static class FieldOfView
             max = Max;
         }
     }
+}
+
+/// <summary>The F12 menu looks for a class with this name. This one hides a setting.</summary>
+internal sealed class ConfigurationManagerAttributes
+{
+    public bool? Browsable = false;
 }

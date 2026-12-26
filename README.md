@@ -4,6 +4,24 @@ An SPT mod that lets you switch off Tarkov's restrictions one by one. It works w
 
 Every option is a simple switch. `false` keeps the normal Tarkov rules, `true` removes that restriction.
 
+## Screenshots
+
+An AK-102 in the holster, a pistol on the sling, an armored rig in a special slot, and a helmet, mask, headset and glasses worn together:
+
+![Gear screen in a raid](images/gear.webp)
+
+Head gear that normally can't be worn together:
+
+| | | |
+| --- | --- | --- |
+| <img src="images/head-gear.png" alt="Skull mask under a padded helmet" height="320"> | <img src="images/helmet-and-mask.webp" alt="Helmet with its visor up over a skull mask and glasses" height="320"> | <img src="images/welding-mask.webp" alt="Welding mask" height="320"> |
+
+The field of view slider, set low and set high:
+
+| | |
+| --- | --- |
+| ![Narrow field of view](images/fov-narrow.webp) | ![Wide field of view](images/fov-wide.webp) |
+
 ## Options
 
 | Option in `config.json` | What it does when `true` | Default |
@@ -26,7 +44,7 @@ Every option is a simple switch. `false` keeps the normal Tarkov rules, `true` r
 | `RemoveInsuranceRestrictions` | Everything can be insured, except your secure container and what is in it | off |
 | `RemoveWeightRestrictions` | Weight never slows you down or tires you out | off |
 | `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
-| `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75 | off |
+| `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
 | `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
 
 Two options work the other way around, and make you lose more when you die:
