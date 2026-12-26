@@ -42,7 +42,7 @@ internal static class FreeLook
         _patched = true;
         try
         {
-            new Harmony("com.vipeexx2.restrictionremover.freelook").Patch(
+            new Harmony("com.vipe-exx2.restrictionremover.freelook").Patch(
                 AccessTools.Method(typeof(Player), nameof(Player.Look), new[] { typeof(float), typeof(float), typeof(bool) }),
                 new HarmonyMethod(typeof(FreeLook), nameof(BeforeLook)), new HarmonyMethod(typeof(FreeLook), nameof(AfterLook)));
         }

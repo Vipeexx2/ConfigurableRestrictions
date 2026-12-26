@@ -53,7 +53,7 @@ internal static class ClippingFix
         _setRunning = setRunning;
         _enabled = config.Bind("Clipping", "Fix clipping", true,
             "Tucks headsets, masks and glasses under whatever is worn over them. Works right away, no restart needed.");
-        _harmony = new Harmony("com.vipeexx2.restrictionremover");
+        _harmony = new Harmony("com.vipe-exx2.restrictionremover");
         _enabled.SettingChanged += (_, _) => Try(() =>
         {
             Switch(_enabled.Value);

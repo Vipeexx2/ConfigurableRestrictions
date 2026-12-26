@@ -28,7 +28,7 @@ internal static class InventoryFixes
     public static void Start(ManualLogSource log, bool everythingInsurable)
     {
         _log = log;
-        _harmony = new Harmony("com.vipeexx2.restrictionremover.inventory");
+        _harmony = new Harmony("com.vipe-exx2.restrictionremover.inventory");
         Patch(typeof(SearchableSlotView), nameof(SearchableSlotView.ShowContent), new[] { typeof(Item) }, prefix: nameof(BeforeShowContent));
         // Every way to insure something goes through these.
         Patch(typeof(InsuranceCompany), nameof(InsuranceCompany.ItemTypeAvailableForInsurance), new[] { typeof(Item) }, postfix: nameof(AfterItemCheck));

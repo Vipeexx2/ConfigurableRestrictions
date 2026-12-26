@@ -86,7 +86,7 @@ internal static class FieldOfView
         _patched = true;
         try
         {
-            var harmony = new Harmony("com.vipeexx2.restrictionremover.fov");
+            var harmony = new Harmony("com.vipe-exx2.restrictionremover.fov");
             // The nameless function that keeps the setting between 50 and 75. It is the first one the settings define.
 #if SPT5
             const string clamp = "__ctor_b__41_0";

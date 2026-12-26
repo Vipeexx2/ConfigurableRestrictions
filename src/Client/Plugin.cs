@@ -19,7 +19,7 @@ namespace RestrictionRemover.Client;
 #if SPT5
 public class Plugin : BasePlugin
 {
-    internal const string Guid = "com.vipeexx2.restrictionremover";
+    internal const string Guid = "com.vipe-exx2.restrictionremover";
 
     public override void Load()
     {
@@ -46,7 +46,7 @@ public class ClippingFixRunner : UnityEngine.MonoBehaviour
 #else
 public class Plugin : BaseUnityPlugin
 {
-    internal const string Guid = "com.vipeexx2.restrictionremover";
+    internal const string Guid = "com.vipe-exx2.restrictionremover";
 
     private void Awake()
     {
