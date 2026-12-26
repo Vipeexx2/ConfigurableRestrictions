@@ -61,6 +61,11 @@
   // You also gain no Strength from moving around overweight, because you never are.
   "RemoveWeightRestrictions": false,
 
+  // Take any part off a weapon in a raid, pistol grips and barrels included, and put it back.
+  // Not on a weapon you are wearing or holding: move it to your backpack or the ground first.
+  // A weapon with vital parts missing still can't be equipped.
+  "RemoveRaidModdingRestrictions": false,
+
   // Free look goes all the way around, and straight up and down.
   "RemoveFreeLookRestrictions": false,
 

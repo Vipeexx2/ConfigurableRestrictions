@@ -43,6 +43,7 @@ The field of view slider, set low and set high:
 | `RemoveCarryLimitRestrictions` | No limit on how many of an item you can carry | off |
 | `RemoveInsuranceRestrictions` | Everything can be insured, except your secure container and what is in it | off |
 | `RemoveWeightRestrictions` | Weight never slows you down or tires you out | off |
+| `RemoveRaidModdingRestrictions` | Any part comes off a weapon in a raid, vital parts included, unless you are wearing or holding that weapon | off |
 | `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
 | `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
@@ -64,7 +65,7 @@ The mod also reduces clipping between head gear worn together. That has its own 
 
 ## Change the options
 
-- **In game:** press F12 and open Configurable restrictions. Restart the game afterwards. Free look and field of view work right away.
+- **In game:** press F12 and open Configurable restrictions. Restart the game afterwards. Stripping weapons, free look and field of view work right away.
 - **By hand:** edit `SPT_Runtime/user/mods/ConfigurableRestrictions/config.json`, then restart the server and the game.
 
 ## Build

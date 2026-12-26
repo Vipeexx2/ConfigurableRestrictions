@@ -15,7 +15,7 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.0.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.1.0")]
 #if SPT5
 public class Plugin : BasePlugin
 {
@@ -27,6 +27,7 @@ public class Plugin : BasePlugin
         settings.Start();
         InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
+        RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
@@ -54,6 +55,7 @@ public class Plugin : BaseUnityPlugin
         settings.Start();
         InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
+        RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);
@@ -109,6 +111,7 @@ internal sealed class SettingsSync
         Add("RemoveInsuranceRestrictions", "Insurance", false, "Everything can be insured, except what is in your secure container.");
         Add("RemoveWeightRestrictions", "Weight", false, "Weight never slows you down, tires you out or makes you sluggish, however much you carry. You also gain no Strength from moving around overweight.");
         Add("RemovePurchaseLimitRestrictions", "Trader purchase limits", false, "Buy as much as you want of everything traders sell. Fence is the exception: he sells single used items.");
+        Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
         Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
         Add("DropSecureContainerOnDeath", "Drop secure container", false, "You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.", DeathSection);

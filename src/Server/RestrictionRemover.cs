@@ -22,7 +22,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Configurable restrictions";
     public string Author { get; init; } = "Vipe_Exx2";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.0");
+    public SemanticVersioning.Version Version { get; init; } = new("1.1.0");
 #if SPT5
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 #else
@@ -54,6 +54,7 @@ public record ModConfig : IRequestData
     public bool RemoveCarryLimitRestrictions { get; init; }
     public bool RemoveInsuranceRestrictions { get; init; }
     public bool RemoveWeightRestrictions { get; init; }
+    public bool RemoveRaidModdingRestrictions { get; init; }
     public bool RemoveFreeLookRestrictions { get; init; }
     public bool RemoveFieldOfViewRestrictions { get; init; } = true;
     public bool RemovePurchaseLimitRestrictions { get; init; }
