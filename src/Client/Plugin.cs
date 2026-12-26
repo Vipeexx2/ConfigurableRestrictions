@@ -15,7 +15,7 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.1.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.2.0")]
 #if SPT5
 public class Plugin : BasePlugin
 {
@@ -29,6 +29,7 @@ public class Plugin : BasePlugin
         FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
+        AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
@@ -58,6 +59,7 @@ public class Plugin : BaseUnityPlugin
         FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
+        AimZoom.Start(Logger, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);
@@ -95,6 +97,21 @@ internal sealed class SettingsSync
 
     public void Start()
     {
+        // Otherwise the file is written again for every single option.
+        _config.SaveOnConfigSet = false;
+        try
+        {
+            AddAll();
+        }
+        finally
+        {
+            _config.SaveOnConfigSet = true;
+            _config.Save();
+        }
+    }
+
+    private void AddAll()
+    {
         Add("RemoveFaceCoverRestrictions", "Face covers", true, "Masks, balaclavas and gas masks go with any headwear, headset or glasses.");
         Add("RemoveEyewearRestrictions", "Eyewear", true, "Glasses and goggles go with any headwear, mask or face shield.");
         Add("RemoveHeadsetRestrictions", "Headsets", true, "Headsets go with any headwear or mask.");
@@ -117,6 +134,7 @@ internal sealed class SettingsSync
         Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
         Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
+        Add("RemoveAimZoomRestrictions", "Zoom when aiming", false, "Your field of view stays the same when you aim. Scopes still magnify what you see through the lens, but the lens itself looks smaller.", LiveSection);
         Add("DropSecureContainerOnDeath", "Drop secure container", false, "You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.", DeathSection);
         Add("DropSpecialSlotsOnDeath", "Drop special slots", false, "You lose what is in your special slots when you die. The head-mounted camera always stays.", DeathSection);
 

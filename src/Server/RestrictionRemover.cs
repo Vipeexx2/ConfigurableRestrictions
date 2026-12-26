@@ -22,7 +22,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Configurable restrictions";
     public string Author { get; init; } = "Vipe_Exx2";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.1.0");
+    public SemanticVersioning.Version Version { get; init; } = new("1.2.0");
 #if SPT5
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 #else
@@ -58,6 +58,7 @@ public record ModConfig : IRequestData
     public bool RemoveRaidModdingRestrictions { get; init; }
     public bool RemoveFreeLookRestrictions { get; init; }
     public bool RemoveFieldOfViewRestrictions { get; init; } = true;
+    public bool RemoveAimZoomRestrictions { get; init; }
     public bool RemovePurchaseLimitRestrictions { get; init; }
     public bool DropSecureContainerOnDeath { get; init; }
     public bool DropSpecialSlotsOnDeath { get; init; }

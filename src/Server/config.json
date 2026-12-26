@@ -77,6 +77,9 @@
   // Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix.
   "RemoveFieldOfViewRestrictions": true,
 
+  // Your field of view stays the same when you aim. Scopes still magnify what you see through the lens, but the lens itself looks smaller.
+  "RemoveAimZoomRestrictions": false,
+
   // Buy as much as you want of everything traders sell. There is no limit until the next restock, and nothing runs out.
   // Fence is the exception: he sells single used items.
   "RemovePurchaseLimitRestrictions": false,

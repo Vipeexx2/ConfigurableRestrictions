@@ -31,6 +31,8 @@ internal static class ClippingFix
 {
     private const float CheckInterval = 0.25f;
     private const float BusyInterval = 0.05f;
+    // For characters nobody can see right now.
+    private const float UnseenInterval = 1f;
     private const int ResultsKept = 60;
 
     private static readonly List<Outfit> Outfits = new List<Outfit>();
@@ -135,7 +137,7 @@ internal static class ClippingFix
                 return;
             }
 
-            outfit.NextCheck = now + (outfit.Check() ? BusyInterval : CheckInterval);
+            outfit.NextCheck = now + outfit.Check();
         }
         catch (Exception e)
         {
@@ -301,6 +303,8 @@ internal static class ClippingFix
         private bool _settled;
         private Task<Result> _work;
         private Part[] _workParts;
+        private FittedMesh[] _toShow;
+        private int _shown;
 
         public Outfit(PlayerBody body)
         {
@@ -317,6 +321,7 @@ internal static class ClippingFix
                     Items[i].Restore();
                     Items.RemoveAt(i);
                     _settled = false;
+                    _toShow = null;
                     NextCheck = 0f;
                 }
             }
@@ -326,15 +331,16 @@ internal static class ClippingFix
         {
             _settled = false;
             _work = null;
+            _toShow = null;
             Items.ForEach(i => i.Restore());
         }
 
-        /// <summary>Returns true if it wants to be called again soon.</summary>
-        public bool Check()
+        /// <summary>Returns how long to wait until the next call.</summary>
+        public float Check()
         {
             if (!Body.gameObject.activeInHierarchy)
             {
-                return false;
+                return UnseenInterval;
             }
 
             // One item can't clip with anything, so there is nothing to follow.
@@ -346,7 +352,7 @@ internal static class ClippingFix
                     _settled = true;
                 }
 
-                return false;
+                return UnseenInterval;
             }
 
             // A face shield being lowered, or an item switching to another shape, needs a new fit once it stands still.
@@ -361,12 +367,18 @@ internal static class ClippingFix
             {
                 _settled = false;
                 _work = null;
-                return true;
+                _toShow = null;
+                return BusyInterval;
             }
 
             if (_settled)
             {
-                return false;
+                return Items.Any(i => i.Visible) ? CheckInterval : UnseenInterval;
+            }
+
+            if (_toShow != null)
+            {
+                return ShowNext();
             }
 
             if (_work == null)
@@ -377,18 +389,17 @@ internal static class ClippingFix
 
             if (!_work.IsCompleted)
             {
-                return true;
+                return BusyInterval;
             }
 
             var work = _work;
             _work = null;
-            _settled = true;
             if (work.IsFaulted)
             {
                 Report("Could not work out a fit: " + work.Exception?.GetBaseException());
                 Restore();
                 _settled = true;
-                return false;
+                return CheckInterval;
             }
 
             if (work.Result.Missing.Count > 0)
@@ -396,12 +407,26 @@ internal static class ClippingFix
                 Report("No model file found for " + string.Join(", ", work.Result.Missing.Distinct()) + ", leaving it as it is.");
             }
 
-            for (var i = 0; i < _workParts.Length; i++)
+            _toShow = work.Result.Meshes;
+            _shown = 0;
+            return ShowNext();
+        }
+
+        // One new shape per frame, because making one takes the game a moment.
+        private float ShowNext()
+        {
+            while (_shown < _toShow.Length)
             {
-                _workParts[i].Show(work.Result.Meshes[i]);
+                var i = _shown++;
+                if (_workParts[i].Show(_toShow[i]))
+                {
+                    return 0f;
+                }
             }
 
-            return false;
+            _toShow = null;
+            _settled = true;
+            return CheckInterval;
         }
 
         private string Describe(out List<WornItem> worn)
@@ -443,6 +468,8 @@ internal static class ClippingFix
             _slot = slot;
             _model = view._model;
         }
+
+        public bool Visible => Parts.Any(p => p.Visible);
 
         public void Restore()
         {
@@ -532,6 +559,7 @@ internal static class ClippingFix
 
     private sealed class Part
     {
+        private readonly Renderer _renderer;
         private readonly GameObject _object;
         private readonly Transform _transform;
         private readonly MeshFilter _filter;
@@ -545,8 +573,11 @@ internal static class ClippingFix
 
         public bool Active { get; private set; }
 
+        public bool Visible => _renderer != null && _renderer.isVisible;
+
         private Part(Renderer renderer, MeshFilter filter, SkinnedMeshRenderer skinned, Transform head)
         {
+            _renderer = renderer;
             _object = renderer.gameObject;
             _transform = renderer.transform;
             _filter = filter;
@@ -658,12 +689,12 @@ internal static class ClippingFix
             };
         }
 
-        /// <summary>Shows the new shape, or the original if there is none.</summary>
-        public void Show(FittedMesh shape)
+        /// <summary>Shows the new shape, or the original if there is none. Returns true if that took building a mesh.</summary>
+        public bool Show(FittedMesh shape)
         {
             if (shape == null && _fitted == null)
             {
-                return;
+                return false;
             }
 
             var old = _fitted;
@@ -685,6 +716,8 @@ internal static class ClippingFix
             {
                 UnityEngine.Object.Destroy(old);
             }
+
+            return _fitted != null;
         }
 
         private static bool Near(Matrix4x4 a, Matrix4x4 b)

@@ -59,6 +59,7 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveRaidModdingRestrictions` | Any part comes off a weapon in a raid, vital parts included, unless you are wearing or holding that weapon | off |
 | `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
+| `RemoveAimZoomRestrictions` | Your field of view stays the same when you aim. Scopes still magnify through the lens | off |
 | `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
 
 Two options work the other way around, and make you lose more when you die:
@@ -78,7 +79,7 @@ The mod also reduces clipping between head gear worn together. That has its own 
 
 ## Change the options
 
-- **In game:** press F12 and open Configurable restrictions. Restart the game afterwards. Stripping weapons, free look and field of view work right away.
+- **In game:** press F12 and open Configurable restrictions. Restart the game afterwards. Stripping weapons, free look, field of view and zoom when aiming work right away.
 - **By hand:** edit `SPT_Runtime/user/mods/ConfigurableRestrictions/config.json`, then restart the server and the game.
 
 ## Build

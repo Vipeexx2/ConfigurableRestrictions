@@ -48,13 +48,13 @@ public static class BundleReader
 
     public static List<MeshData> ReadMeshes(string path)
     {
-        var files = Unpack(File.ReadAllBytes(path));
+        using var bundle = new Bundle(path);
         var meshes = new List<MeshData>();
-        foreach (var file in files.Where(f => IsAssetFile(f.Key)))
+        foreach (var file in bundle.Files.Where(IsAssetFile))
         {
-            foreach (var entry in ReadObjects(file.Value, id => id == MeshClass))
+            foreach (var entry in ReadObjects(bundle.Read(file), id => id == MeshClass))
             {
-                var mesh = ToMesh(entry.Value, files);
+                var mesh = ToMesh(entry.Value, bundle);
                 if (mesh != null)
                 {
                     meshes.Add(mesh);
@@ -68,71 +68,162 @@ public static class BundleReader
     public static bool IsAssetFile(string name) =>
         !name.EndsWith(".resS", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".resource", StringComparison.OrdinalIgnoreCase);
 
-    public static Dictionary<string, byte[]> Unpack(byte[] data)
+    /// <summary>An open bundle. Only unpacks the parts that are asked for, because most of a bundle is textures.</summary>
+    public sealed class Bundle : IDisposable
     {
-        var r = new Reader(data, 0, true);
-        if (r.Text() != "UnityFS")
+        private const int HeaderSize = 512;
+
+        private readonly FileStream _stream;
+        private readonly (long Start, int Full, long PackedStart, int Packed, int Method)[] _blocks;
+        private readonly Dictionary<string, (long Start, long Size)> _files = new(StringComparer.OrdinalIgnoreCase);
+        // Blocks are all about the same size, so these are used again for each one.
+        private byte[] _packed = Array.Empty<byte>();
+        private byte[] _unpacked = Array.Empty<byte>();
+
+        public Bundle(string path)
         {
-            throw new InvalidDataException("Not a UnityFS bundle.");
+            _stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096);
+            try
+            {
+                var r = new Reader(ReadPacked(0, (int)Math.Min(HeaderSize, _stream.Length)), 0, true);
+                if (r.Text() != "UnityFS")
+                {
+                    throw new InvalidDataException("Not a UnityFS bundle.");
+                }
+
+                var version = r.Int32();
+                r.Text();
+                r.Text();
+                r.Int64();
+                var packedInfo = r.Int32();
+                var fullInfo = r.Int32();
+                var flags = r.Int32();
+                if (version >= 7)
+                {
+                    r.Align(16);
+                }
+
+                var infoAtEnd = (flags & 0x80) != 0;
+                var infoStart = infoAtEnd ? _stream.Length - packedInfo : r.Position;
+                var info = new Reader(Decompress(ReadPacked(infoStart, packedInfo), 0, packedInfo, fullInfo, flags & 0x3F), 0, true);
+                if (!infoAtEnd)
+                {
+                    r.Position += packedInfo;
+                }
+
+                if ((flags & 0x200) != 0)
+                {
+                    r.Align(16);
+                }
+
+                info.Position = 16;
+                _blocks = new (long, int, long, int, int)[info.Int32()];
+                long start = 0, packedStart = r.Position;
+                for (var i = 0; i < _blocks.Length; i++)
+                {
+                    var (full, packed, method) = (info.Int32(), info.Int32(), info.UInt16() & 0x3F);
+                    _blocks[i] = (start, full, packedStart, packed, method);
+                    start += full;
+                    packedStart += packed;
+                }
+
+                for (var count = info.Int32(); count > 0; count--)
+                {
+                    var offset = info.Int64();
+                    var size = info.Int64();
+                    info.Int32();
+                    _files[info.Text()] = (offset, size);
+                }
+            }
+            catch
+            {
+                _stream.Dispose();
+                throw;
+            }
         }
 
-        var version = r.Int32();
-        r.Text();
-        r.Text();
-        r.Int64();
-        var packedInfo = r.Int32();
-        var fullInfo = r.Int32();
-        var flags = r.Int32();
-        if (version >= 7)
+        public IEnumerable<string> Files => _files.Keys;
+
+        public bool Has(string file) => _files.ContainsKey(file);
+
+        public byte[] Read(string file) => Read(file, 0, _files[file].Size);
+
+        public byte[] Read(string file, long offset, long size)
         {
-            r.Align(16);
+            var (fileStart, fileSize) = _files[file];
+            if (offset < 0 || size < 0 || offset + size > fileSize || size > MaxUnpackedSize)
+            {
+                throw new InvalidDataException("Damaged bundle.");
+            }
+
+            var from = fileStart + offset;
+            var to = from + size;
+            var result = new byte[size];
+            long done = 0;
+            foreach (var block in _blocks)
+            {
+                if (block.Start + block.Full <= from || block.Start >= to)
+                {
+                    continue;
+                }
+
+                var first = Math.Max(from, block.Start);
+                var length = (int)(Math.Min(to, block.Start + block.Full) - first);
+                var at = (int)(first - from);
+                var skipped = (int)(first - block.Start);
+                if (block.Method == 0)
+                {
+                    // Not compressed, so the wanted part can be read on its own. These blocks can be as large as the whole bundle.
+                    Fill(result, block.PackedStart + skipped, length, at);
+                }
+                else
+                {
+                    Grow(ref _packed, block.Packed);
+                    Fill(_packed, block.PackedStart, block.Packed);
+                    if (length == block.Full)
+                    {
+                        Decompress(_packed, 0, block.Packed, block.Full, block.Method, result, at);
+                    }
+                    else
+                    {
+                        Grow(ref _unpacked, block.Full);
+                        Decompress(_packed, 0, block.Packed, block.Full, block.Method, _unpacked, 0);
+                        Buffer.BlockCopy(_unpacked, skipped, result, at, length);
+                    }
+                }
+
+                done += length;
+            }
+
+            return done == size ? result : throw new InvalidDataException("Damaged bundle.");
         }
 
-        var infoAtEnd = (flags & 0x80) != 0;
-        var infoStart = infoAtEnd ? data.Length - packedInfo : r.Position;
-        var info = new Reader(Decompress(data, infoStart, packedInfo, fullInfo, flags & 0x3F), 0, true);
-        if (!infoAtEnd)
+        public void Dispose() => _stream.Dispose();
+
+        private static void Grow(ref byte[] buffer, int size)
         {
-            r.Position += packedInfo;
+            if (buffer.Length < size)
+            {
+                buffer = new byte[size];
+            }
         }
 
-        if ((flags & 0x200) != 0)
+        private byte[] ReadPacked(long start, int size)
         {
-            r.Align(16);
+            var data = new byte[size];
+            Fill(data, start, size);
+            return data;
         }
 
-        info.Position = 16;
-        var blocks = new (int Full, int Packed, int Method)[info.Int32()];
-        for (var i = 0; i < blocks.Length; i++)
+        private void Fill(byte[] target, long start, int size, int at = 0)
         {
-            blocks[i] = (info.Int32(), info.Int32(), info.UInt16() & 0x3F);
+            _stream.Position = start;
+            for (var end = at + size; at < end;)
+            {
+                var read = _stream.Read(target, at, end - at);
+                at += read > 0 ? read : throw new EndOfStreamException();
+            }
         }
-
-        var total = blocks.Sum(b => (long)b.Full);
-        if (total > MaxUnpackedSize)
-        {
-            throw new InvalidDataException("Bundle is too large.");
-        }
-
-        var unpacked = new byte[total];
-        var written = 0;
-        foreach (var block in blocks)
-        {
-            Decompress(data, r.Position, block.Packed, block.Full, block.Method, unpacked, written);
-            r.Position += block.Packed;
-            written += block.Full;
-        }
-
-        var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        for (var count = info.Int32(); count > 0; count--)
-        {
-            var offset = info.Int64();
-            var size = info.Int64();
-            info.Int32();
-            files[info.Text()] = unpacked.AsSpan(checked((int)offset), checked((int)size)).ToArray();
-        }
-
-        return files;
     }
 
     private static byte[] Decompress(byte[] source, int start, int packed, int full, int method)
@@ -399,7 +490,7 @@ public static class BundleReader
         return list;
     }
 
-    private static MeshData? ToMesh(Dictionary<string, object?> mesh, Dictionary<string, byte[]> files)
+    private static MeshData? ToMesh(Dictionary<string, object?> mesh, Bundle bundle)
     {
         var vertexData = Map(mesh["m_VertexData"]);
         var count = Int(vertexData["m_VertexCount"]);
@@ -407,12 +498,12 @@ public static class BundleReader
         if (mesh.TryGetValue("m_StreamData", out var stream) && Map(stream) is { } s && Convert.ToInt64(s["size"]) > 0)
         {
             var file = ((string)s["path"]!).Split('/').Last();
-            if (!files.TryGetValue(file, out var resource))
+            if (!bundle.Has(file))
             {
                 return null;
             }
 
-            data = resource.AsSpan(checked((int)Convert.ToInt64(s["offset"])), checked((int)Convert.ToInt64(s["size"]))).ToArray();
+            data = bundle.Read(file, Convert.ToInt64(s["offset"]), Convert.ToInt64(s["size"]));
         }
 
         if (count == 0 || data.Length == 0)
