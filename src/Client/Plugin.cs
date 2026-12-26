@@ -30,6 +30,7 @@ public class Plugin : BasePlugin
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
+        ReticleSize.Start(Log, Config);
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
@@ -60,6 +61,7 @@ public class Plugin : BaseUnityPlugin
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Logger, settings.Entry("RemoveAimZoomRestrictions"));
+        ReticleSize.Start(Logger, Config);
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);
@@ -131,6 +133,8 @@ internal sealed class SettingsSync
         Add("RemoveInsuranceRestrictions", "Insurance", false, "Everything can be insured, except what is in your secure container.");
         Add("RemoveWeightRestrictions", "Weight", false, "Weight never slows you down, tires you out or makes you sluggish, however much you carry. You also gain no Strength from moving around overweight.");
         Add("RemovePurchaseLimitRestrictions", "Trader purchase limits", false, "Buy as much as you want of everything traders sell. Fence is the exception: he sells single used items.");
+        Add("RemoveFleaItemRestrictions", "Flea market items", false, "Everything is for sale on the flea market, including what the game normally bans from it. You can sell all of it there too. Quest items, secure containers and items without a price are the exceptions.");
+        Add("RemoveFleaLevelRestrictions", "Flea market level", false, "The flea market is open from level 1, for every item.");
         Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
         Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);

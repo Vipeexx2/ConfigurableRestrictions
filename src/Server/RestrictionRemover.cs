@@ -60,6 +60,8 @@ public record ModConfig : IRequestData
     public bool RemoveFieldOfViewRestrictions { get; init; } = true;
     public bool RemoveAimZoomRestrictions { get; init; }
     public bool RemovePurchaseLimitRestrictions { get; init; }
+    public bool RemoveFleaItemRestrictions { get; init; }
+    public bool RemoveFleaLevelRestrictions { get; init; }
     public bool DropSecureContainerOnDeath { get; init; }
     public bool DropSpecialSlotsOnDeath { get; init; }
 }
@@ -78,7 +80,7 @@ public enum Category
 
 // Runs last, so it has the final say over what other mods set and also covers the items they add.
 [Injectable(InjectionType.Singleton, TypePriority = int.MaxValue)]
-public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, ILogger<RestrictionRemoverMod> logger) : IOnLoad
+public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, Flea flea, ILogger<RestrictionRemoverMod> logger) : IOnLoad
 {
     internal static readonly MongoId DefaultInventory = new("55d7217a4bdc2d86028b456d");
 
@@ -116,7 +118,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
         {
             try
             {
-                Config = JsonSerializer.Deserialize<ModConfig>(File.ReadAllText(ConfigPath), JsonOptions) ?? new ModConfig();
+                Config = ReadConfig();
             }
             catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
             {
@@ -133,6 +135,23 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
         }
 
         return Task.CompletedTask;
+    }
+
+    private static ModConfig ReadConfig() => JsonSerializer.Deserialize<ModConfig>(File.ReadAllText(ConfigPath), JsonOptions) ?? new ModConfig();
+
+    internal void PrepareFlea()
+    {
+        lock (_lock)
+        {
+            try
+            {
+                flea.ApplyRules(ReadConfig());
+            }
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+            {
+                // Reported when the rest loads.
+            }
+        }
     }
 
     /// <summary>Called when a setting is changed in the F12 menu.</summary>
@@ -224,6 +243,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
         _storage.Apply(Config);
         _weightAndTraders.Apply(Config);
         _death.Apply(Config);
+        flea.Apply(Config);
         _rails.Apply(Config);
         if (active.Length == 0)
         {

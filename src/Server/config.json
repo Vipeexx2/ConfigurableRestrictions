@@ -84,6 +84,12 @@
   // Fence is the exception: he sells single used items.
   "RemovePurchaseLimitRestrictions": false,
 
+  // Everything is for sale on the flea market, including what the game normally bans from it. You can sell all of it there too.
+  // Quest items, secure containers and items without a price are the exceptions.
+  "RemoveFleaItemRestrictions": false,
+
+  // The flea market is open from level 1, for every item.
+  "RemoveFleaLevelRestrictions": false,
   // These two are the other way around: true means you lose more when you die.
 
   // You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.

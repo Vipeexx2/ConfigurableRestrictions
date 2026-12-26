@@ -61,6 +61,8 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
 | `RemoveAimZoomRestrictions` | Your field of view stays the same when you aim. Scopes still magnify through the lens | off |
 | `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
+| `RemoveFleaItemRestrictions` | Everything is for sale on the flea market, except quest items, secure containers and items without a price | off |
+| `RemoveFleaLevelRestrictions` | The flea market is open from level 1, for every item | off |
 
 Two options work the other way around, and make you lose more when you die:
 
@@ -69,7 +71,7 @@ Two options work the other way around, and make you lose more when you die:
 | `DropSecureContainerOnDeath` | You lose your secure container and everything in it | off |
 | `DropSpecialSlotsOnDeath` | You lose what is in your special slots, except the head-mounted camera | off |
 
-The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu.
+The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu, and so does the size of the reticle in every sight: a slider from 50 to 300 percent that leaves the scope itself alone.
 
 ## Install
 
