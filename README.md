@@ -22,6 +22,18 @@ The field of view slider, set low and set high:
 | --- | --- |
 | ![Narrow field of view](images/fov-narrow.webp) | ![Wide field of view](images/fov-wide.webp) |
 
+Scopes, lasers and foregrips on whichever Picatinny rail you like, and still aiming through a sight at the far end of the gun:
+
+| | |
+| --- | --- |
+| ![A scope and a laser on side rails](images/rails-scope.webp) | ![A foregrip and a laser on the top rail, with a red dot out front](images/rails-mixed.webp) |
+
+![Aiming through a red dot on the handguard](images/rail-aiming.webp)
+
+An M4A1 stripped in the backpack during a raid, down to its lower half:
+
+![Weapon without its pistol grip and receiver](images/stripped-weapon.webp)
+
 ## Options
 
 | Option in `config.json` | What it does when `true` | Default |
