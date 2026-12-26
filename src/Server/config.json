@@ -24,6 +24,10 @@
   // Parts still have to fit the slot, and ammo rules stay the same.
   "RemoveWeaponPartRestrictions": false,
 
+  // Scopes go on Picatinny rails made for lasers and flashlights, and the other way around. Dovetail rails and scope rings stay the same.
+  // You can only aim through a scope that points mostly up, not one on the side or underneath. Weapons of bots and traders stay normal.
+  "RemoveRailRestrictions": false,
+
   // Anything fits in a secure container.
   "RemoveSecureContainerRestrictions": false,
 

@@ -99,6 +99,7 @@ internal sealed class SettingsSync
         Add("RemoveHeadwearRestrictions", "Headwear", true, "Hats, helmets and helmet attachments go with any mask, headset or glasses.");
         Add("RemoveBodyArmorRestrictions", "Body armor", false, "Body armor can be worn together with an armored rig.");
         Add("RemoveWeaponPartRestrictions", "Weapon parts", false, "Weapon parts no longer conflict with each other or stop a stock from folding.");
+        Add("RemoveRailRestrictions", "Picatinny rails", false, "Scopes go on Picatinny rails made for lasers and flashlights, and the other way around. You can only aim through a scope that points mostly up, not one on the side or underneath.");
         Add("RemoveSecureContainerRestrictions", "Secure container", false, "Anything fits in a secure container.");
         Add("RemoveContainerInContainerRestrictions", "Containers in containers", false, "Any case goes in any other case or backpack, full or empty, for example a filled meds case in a money case.");
         Add("RemoveItemInContainerRestrictions", "Any item in containers", false, "Any item that isn't a container goes in any case, for example loose meds in a money case.");
