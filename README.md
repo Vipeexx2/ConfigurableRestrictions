@@ -32,7 +32,7 @@ The field of view slider, set low and set high:
 | `RemoveHeadsetRestrictions` | Headsets go with any headwear or mask | on |
 | `RemoveBodyArmorRestrictions` | Body armor can be worn with an armored rig | off |
 | `RemoveWeaponPartRestrictions` | Weapon parts no longer conflict with each other | off |
-| `RemoveRailRestrictions` | Scopes go on Picatinny rails made for lasers and flashlights, and the other way around | off |
+| `RemoveRailRestrictions` | Scopes, lasers, flashlights and foregrips go on any Picatinny rail, and you can aim through a scope on the side or underneath | off |
 | `RemoveSecureContainerRestrictions` | Anything fits in a secure container | off |
 | `RemoveContainerInContainerRestrictions` | Any case goes in any other case or backpack | off |
 | `RemoveItemInContainerRestrictions` | Any loose item goes in any case | off |

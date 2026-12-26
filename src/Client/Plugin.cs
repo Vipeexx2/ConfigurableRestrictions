@@ -28,6 +28,7 @@ public class Plugin : BasePlugin
         InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
+        RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
@@ -56,6 +57,7 @@ public class Plugin : BaseUnityPlugin
         InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
+        RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
         ClippingFix.Start(Config, Logger, on => enabled = on);
@@ -99,7 +101,7 @@ internal sealed class SettingsSync
         Add("RemoveHeadwearRestrictions", "Headwear", true, "Hats, helmets and helmet attachments go with any mask, headset or glasses.");
         Add("RemoveBodyArmorRestrictions", "Body armor", false, "Body armor can be worn together with an armored rig.");
         Add("RemoveWeaponPartRestrictions", "Weapon parts", false, "Weapon parts no longer conflict with each other or stop a stock from folding.");
-        Add("RemoveRailRestrictions", "Picatinny rails", false, "Scopes go on Picatinny rails made for lasers and flashlights, and the other way around. You can only aim through a scope that points mostly up, not one on the side or underneath.");
+        Add("RemoveRailRestrictions", "Picatinny rails", false, "Scopes, lasers, flashlights and foregrips go on any Picatinny rail, whichever of them it was made for. You can aim through a scope on the side or underneath too: the weapon turns to line it up.");
         Add("RemoveSecureContainerRestrictions", "Secure container", false, "Anything fits in a secure container.");
         Add("RemoveContainerInContainerRestrictions", "Containers in containers", false, "Any case goes in any other case or backpack, full or empty, for example a filled meds case in a money case.");
         Add("RemoveItemInContainerRestrictions", "Any item in containers", false, "Any item that isn't a container goes in any case, for example loose meds in a money case.");

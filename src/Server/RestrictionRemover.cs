@@ -77,7 +77,7 @@ public enum Category
 
 // Runs last, so it has the final say over what other mods set and also covers the items they add.
 [Injectable(InjectionType.Singleton, TypePriority = int.MaxValue)]
-public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, HttpResponseUtil http, ILogger<RestrictionRemoverMod> logger) : IOnLoad
+public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, ILogger<RestrictionRemoverMod> logger) : IOnLoad
 {
     internal static readonly MongoId DefaultInventory = new("55d7217a4bdc2d86028b456d");
 
@@ -100,7 +100,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
     private readonly StorageLimits _storage = new(templates, globals);
     private readonly WeightAndTraders _weightAndTraders = new(globals, traders);
     private readonly DeathRules _death = new(lostOnDeath, logger);
-    private readonly Rails _rails = new(templates, http, logger);
+    private readonly Rails _rails = new(logger);
     private bool _remembered;
     private Dictionary<MongoId, Category> _categories = [];
 
