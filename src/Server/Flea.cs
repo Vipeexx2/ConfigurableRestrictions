@@ -21,8 +21,8 @@ public class Flea(
 
     private readonly List<TemplateItem> _banned = [];
     private readonly HashSet<MongoId> _added = [];
-    private readonly List<Action> _undoItems = [];
-    private readonly List<Action> _undoLevels = [];
+    private readonly Changes _itemRules = new();
+    private readonly Changes _levelRules = new();
     private bool _everything;
     private bool _anyLevel;
     private bool _filled;
@@ -36,8 +36,7 @@ public class Flea(
         }
         else if (_everything)
         {
-            _undoItems.ForEach(undo => undo());
-            _undoItems.Clear();
+            _itemRules.Undo();
             _banned.ForEach(item => item.Properties!.CanSellOnRagfair = false);
             _banned.Clear();
         }
@@ -48,8 +47,7 @@ public class Flea(
         }
         else if (_anyLevel)
         {
-            _undoLevels.ForEach(undo => undo());
-            _undoLevels.Clear();
+            _levelRules.Undo();
         }
 
         _anyLevel = settings.RemoveFleaLevelRestrictions;
@@ -87,14 +85,14 @@ public class Flea(
         }
 
         var blacklist = config.Dynamic.Blacklist;
-        Change(_undoItems, blacklist.EnableBsgList, false, value => blacklist.EnableBsgList = value);
-        Change(_undoItems, blacklist.EnableCustomItemCategoryList, false, value => blacklist.EnableCustomItemCategoryList = value);
-        Change(_undoItems, blacklist.DamagedAmmoPacks, false, value => blacklist.DamagedAmmoPacks = value);
-        Change(_undoItems, blacklist.TraderItems, false, value => blacklist.TraderItems = value);
-        Change(_undoItems, config.Dynamic.RemoveSeasonalItemsWhenNotInEvent, false, value => config.Dynamic.RemoveSeasonalItemsWhenNotInEvent = value);
+        _itemRules.Set(blacklist.EnableBsgList, false, value => blacklist.EnableBsgList = value);
+        _itemRules.Set(blacklist.EnableCustomItemCategoryList, false, value => blacklist.EnableCustomItemCategoryList = value);
+        _itemRules.Set(blacklist.DamagedAmmoPacks, false, value => blacklist.DamagedAmmoPacks = value);
+        _itemRules.Set(blacklist.TraderItems, false, value => blacklist.TraderItems = value);
+        _itemRules.Set(config.Dynamic.RemoveSeasonalItemsWhenNotInEvent, false, value => config.Dynamic.RemoveSeasonalItemsWhenNotInEvent = value);
         if (blacklist.Custom.Count > 0)
         {
-            Change(_undoItems, blacklist.Custom, [], value => blacklist.Custom = value);
+            _itemRules.Set(blacklist.Custom, [], value => blacklist.Custom = value);
         }
     }
 
@@ -103,33 +101,24 @@ public class Flea(
         var rules = globals.Configuration.RagFair;
         if (rules.MinUserLevel > FirstLevel)
         {
-            Change(_undoLevels, rules.MinUserLevel, FirstLevel, value => rules.MinUserLevel = value);
+            _levelRules.Set(rules.MinUserLevel, FirstLevel, value => rules.MinUserLevel = value);
         }
 
 #if SPT5
         // Items and whole categories have their own level here. The game checks these too.
-        Change(_undoLevels, rules.RagfairMinUserLevelByCategory, false, value => rules.RagfairMinUserLevelByCategory = value);
+        _levelRules.Set(rules.RagfairMinUserLevelByCategory, false, value => rules.RagfairMinUserLevelByCategory = value);
         foreach (var p in templates.Items.Values.Select(item => item.Properties).OfType<TemplateItemProperties>().Where(p => p.RagfairLevelToTrade > 0))
         {
-            Change(_undoLevels, p.RagfairLevelToTrade, 0, value => p.RagfairLevelToTrade = value);
+            _levelRules.Set(p.RagfairLevelToTrade, 0, value => p.RagfairLevelToTrade = value);
         }
 
         foreach (var category in templates.Handbook.Categories.Where(category => category.RagfairLevelToTrade > 0))
         {
-            Change(_undoLevels, category.RagfairLevelToTrade, 0, value => category.RagfairLevelToTrade = value);
+            _levelRules.Set(category.RagfairLevelToTrade, 0, value => category.RagfairLevelToTrade = value);
         }
 #else
-        Change(_undoLevels, config.TieredFlea.Enabled, false, value => config.TieredFlea.Enabled = value);
+        _levelRules.Set(config.TieredFlea.Enabled, false, value => config.TieredFlea.Enabled = value);
 #endif
-    }
-
-    private static void Change<T>(List<Action> undo, T before, T after, Action<T> set)
-    {
-        if (!EqualityComparer<T>.Default.Equals(before, after))
-        {
-            set(after);
-            undo.Add(() => set(before));
-        }
     }
 
     private void AddMissingOffers()

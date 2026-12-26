@@ -56,6 +56,8 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveCarryLimitRestrictions` | No limit on how many of an item you can carry | off |
 | `RemoveInsuranceRestrictions` | Everything can be insured, except your secure container and what is in it | off |
 | `RemoveWeightRestrictions` | Weight never slows you down or tires you out | off |
+| `RemoveInertiaRestrictions` | You start, stop, turn and lean right away, however much you carry | off |
+| `RemoveFoundInRaidRestrictions` | Quests take any item, found in raid or not, daily and weekly quests included | off |
 | `RemoveRaidModdingRestrictions` | Any part comes off a weapon in a raid, vital parts included, unless you are wearing or holding that weapon | off |
 | `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |

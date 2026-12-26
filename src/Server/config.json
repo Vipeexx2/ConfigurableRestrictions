@@ -65,6 +65,13 @@
   // You also gain no Strength from moving around overweight, because you never are.
   "RemoveWeightRestrictions": false,
 
+  // No inertia: you start, stop, turn and lean right away, however much you carry, and landing after a jump doesn't slow you down.
+  "RemoveInertiaRestrictions": false,
+
+  // Quests take any item, found in raid or not. For example the Salewas for Therapist can come from a trader or the flea market.
+  // Daily and weekly quests too.
+  "RemoveFoundInRaidRestrictions": false,
+
   // Take any part off a weapon in a raid, pistol grips and barrels included, and put it back.
   // Not on a weapon you are wearing or holding: move it to your backpack or the ground first.
   // A weapon with vital parts missing still can't be equipped.

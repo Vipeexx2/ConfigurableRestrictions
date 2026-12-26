@@ -54,7 +54,7 @@ internal sealed class WeightAndTraders(GlobalTable globals, TradersTable traders
         stamina.BaseOverweightLimits = Limit(_base);
         stamina.SprintOverweightLimits = Limit(_sprint);
         stamina.WalkSpeedOverweightLimits = Limit(_walkSpeed);
-        globals.Configuration.Inertia.InertiaLimits = Limit(_inertia);
+        globals.Configuration.Inertia.InertiaLimits = config.RemoveInertiaRestrictions ? NoLimit(_inertia) : Limit(_inertia);
 
         if (config.RemovePurchaseLimitRestrictions != _endless)
         {
@@ -62,7 +62,9 @@ internal sealed class WeightAndTraders(GlobalTable globals, TradersTable traders
             ApplyPurchaseLimits();
         }
 
-        Vector3 Limit(Vector3 before) => config.RemoveWeightRestrictions ? new Vector3(NoLimitFrom, NoLimitTo, before.Z) : before;
+        Vector3 Limit(Vector3 before) => config.RemoveWeightRestrictions ? NoLimit(before) : before;
+
+        static Vector3 NoLimit(Vector3 before) => new(NoLimitFrom, NoLimitTo, before.Z);
     }
 
     private void ApplyPurchaseLimits()

@@ -12,6 +12,7 @@ using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Models.Utils;
+using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Utils;
 
 namespace RestrictionRemover;
@@ -55,6 +56,8 @@ public record ModConfig : IRequestData
     public bool RemoveCarryLimitRestrictions { get; init; }
     public bool RemoveInsuranceRestrictions { get; init; }
     public bool RemoveWeightRestrictions { get; init; }
+    public bool RemoveInertiaRestrictions { get; init; }
+    public bool RemoveFoundInRaidRestrictions { get; init; }
     public bool RemoveRaidModdingRestrictions { get; init; }
     public bool RemoveFreeLookRestrictions { get; init; }
     public bool RemoveFieldOfViewRestrictions { get; init; } = true;
@@ -80,7 +83,7 @@ public enum Category
 
 // Runs last, so it has the final say over what other mods set and also covers the items they add.
 [Injectable(InjectionType.Singleton, TypePriority = int.MaxValue)]
-public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, Flea flea, ILogger<RestrictionRemoverMod> logger) : IOnLoad
+public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals, TradersTable traders, LostOnDeathConfig lostOnDeath, QuestConfig quests, SaveServer saves, Flea flea, ILogger<RestrictionRemoverMod> logger) : IOnLoad
 {
     internal static readonly MongoId DefaultInventory = new("55d7217a4bdc2d86028b456d");
 
@@ -102,6 +105,8 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
     private readonly List<Original> _originals = [];
     private readonly StorageLimits _storage = new(templates, globals);
     private readonly WeightAndTraders _weightAndTraders = new(globals, traders);
+    private readonly InertiaRules _inertia = new(globals);
+    private readonly QuestItems _questItems = new(templates, quests, saves);
     private readonly DeathRules _death = new(lostOnDeath, logger);
     private readonly Rails _rails = new(logger);
     private bool _remembered;
@@ -242,6 +247,8 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
 
         _storage.Apply(Config);
         _weightAndTraders.Apply(Config);
+        _inertia.Apply(Config);
+        _questItems.Apply(Config);
         _death.Apply(Config);
         flea.Apply(Config);
         _rails.Apply(Config);

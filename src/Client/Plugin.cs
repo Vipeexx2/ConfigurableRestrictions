@@ -130,6 +130,8 @@ internal sealed class SettingsSync
         Add("RemoveCarryLimitRestrictions", "Carry limits", false, "No limit on how many of an item you can carry, money included.");
         Add("RemoveInsuranceRestrictions", "Insurance", false, "Everything can be insured, except what is in your secure container.");
         Add("RemoveWeightRestrictions", "Weight", false, "Weight never slows you down, tires you out or makes you sluggish, however much you carry. You also gain no Strength from moving around overweight.");
+        Add("RemoveInertiaRestrictions", "Inertia", false, "You start, stop, turn and lean right away, however much you carry, and landing after a jump doesn't slow you down.");
+        Add("RemoveFoundInRaidRestrictions", "Found in raid quests", false, "Quests take any item, found in raid or not, daily and weekly quests included. For example the Salewas for Therapist can come from a trader or the flea market.");
         Add("RemovePurchaseLimitRestrictions", "Trader purchase limits", false, "Buy as much as you want of everything traders sell. Fence is the exception: he sells single used items.");
         Add("RemoveFleaItemRestrictions", "Flea market items", false, "Everything is for sale on the flea market, including what the game normally bans from it. You can sell all of it there too. Quest items, secure containers and items without a price are the exceptions.");
         Add("RemoveFleaLevelRestrictions", "Flea market level", false, "The flea market is open from level 1, for every item.");
