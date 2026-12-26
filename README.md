@@ -1,0 +1,65 @@
+# Configurable restrictions
+
+An SPT mod that lets you switch off Tarkov's restrictions one by one. It works with SPT 4.1.7 and SPT 5.0, and covers items added by other mods too.
+
+Every option is a simple switch. `false` keeps the normal Tarkov rules, `true` removes that restriction.
+
+## Options
+
+| Option in `config.json` | What it does when `true` | Default |
+| --- | --- | --- |
+| `RemoveHeadwearRestrictions` | Hats, helmets and helmet attachments go with any mask, headset or glasses | on |
+| `RemoveFaceCoverRestrictions` | Masks go with any headwear, headset or glasses | on |
+| `RemoveEyewearRestrictions` | Glasses go with any headwear, mask or face shield | on |
+| `RemoveHeadsetRestrictions` | Headsets go with any headwear or mask | on |
+| `RemoveBodyArmorRestrictions` | Body armor can be worn with an armored rig | off |
+| `RemoveWeaponPartRestrictions` | Weapon parts no longer conflict with each other | off |
+| `RemoveSecureContainerRestrictions` | Anything fits in a secure container | off |
+| `RemoveContainerInContainerRestrictions` | Any case goes in any other case or backpack | off |
+| `RemoveItemInContainerRestrictions` | Any loose item goes in any case | off |
+| `RemoveBackpackRestrictions` | Backpacks go in backpacks, up to 100 deep | off |
+| `RemoveSpecialSlotRestrictions` | Anything fits in the special slots | off |
+| `RemoveHolsterRestrictions` | Any gun fits in the holster | off |
+| `RemovePrimaryWeaponRestrictions` | Any gun fits in the primary weapon slots | off |
+| `RemoveDropRestrictions` | Everything except pockets can be dropped in a raid | off |
+| `RemoveCarryLimitRestrictions` | No limit on how many of an item you can carry | off |
+| `RemoveInsuranceRestrictions` | Everything can be insured, except your secure container and what is in it | off |
+| `RemoveWeightRestrictions` | Weight never slows you down or tires you out | off |
+| `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
+| `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75 | off |
+| `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
+
+Two options work the other way around, and make you lose more when you die:
+
+| Option in `config.json` | What it does when `true` | Default |
+| --- | --- | --- |
+| `DropSecureContainerOnDeath` | You lose your secure container and everything in it | off |
+| `DropSpecialSlotsOnDeath` | You lose what is in your special slots, except the head-mounted camera | off |
+
+The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu.
+
+## Install
+
+1. Get the zip for your SPT version. The two are not interchangeable.
+2. Close the game and the server.
+3. Extract the zip into your SPT folder, the one with `EscapeFromTarkov.exe` in it.
+
+## Change the options
+
+- **In game:** press F12 and open Configurable restrictions. Restart the game afterwards. Free look and field of view work right away.
+- **By hand:** edit `SPT_Runtime/user/mods/ConfigurableRestrictions/config.json`, then restart the server and the game.
+
+## Build
+
+You need the .NET 10 SDK and an SPT install that has been started at least once. The projects look for SPT 5.0 in `C:\SPT` and SPT 4.1.7 in `C:\SPT 4.1.7`. Change `Game` and `SptDir` in the two `.csproj` files if yours are somewhere else.
+
+Use `-p:Spt=5` for SPT 5.0 or `-p:Spt=4` for SPT 4.1.7:
+
+```
+dotnet build src/Server/RestrictionRemover.csproj -c Release -p:Spt=5 -o build/server5
+dotnet build src/Client/RestrictionRemover.Client.csproj -c Release -p:Spt=5 -o build/client5
+```
+
+## License
+
+[MIT](LICENSE)

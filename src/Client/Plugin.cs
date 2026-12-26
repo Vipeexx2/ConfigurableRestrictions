@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+#if SPT5
+using BepInEx.Unity.IL2CPP;
+using SPTushonka.Common.Http;
+#else
+using SPT.Common.Http;
+#endif
+
+namespace RestrictionRemover.Client;
+
+[BepInPlugin("com.vipeexx2.restrictionremover", "Configurable restrictions", "1.0.0")]
+#if SPT5
+public class Plugin : BasePlugin
+{
+    public override void Load()
+    {
+        var settings = new SettingsSync(Config, Log);
+        settings.Start();
+        InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
+        FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
+        FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
+        var runner = AddComponent<ClippingFixRunner>();
+        ClippingFix.Start(Config, Log, on => runner.enabled = on);
+    }
+}
+
+public class ClippingFixRunner : UnityEngine.MonoBehaviour
+{
+    public ClippingFixRunner(IntPtr pointer) : base(pointer)
+    {
+    }
+
+    private void Update() => ClippingFix.Tick();
+}
+#else
+public class Plugin : BaseUnityPlugin
+{
+    private void Awake()
+    {
+        var settings = new SettingsSync(Config, Logger);
+        settings.Start();
+        InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
+        FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
+        FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
+        ClippingFix.Start(Config, Logger, on => enabled = on);
+    }
+
+    private void Update() => ClippingFix.Tick();
+}
+#endif
+
+/// <summary>Shows the server mod's settings in the F12 menu. The server's config.json stays the one real copy.</summary>
+internal sealed class SettingsSync
+{
+    private const string Section = "Remove restrictions (restart the game after changing)";
+    private const string LiveSection = "Remove restrictions (works right away)";
+    private const string DeathSection = "Lose more on death (works right away)";
+
+    private readonly ConfigFile _config;
+    private readonly ManualLogSource _log;
+    private readonly Dictionary<string, ConfigEntry<bool>> _entries = new Dictionary<string, ConfigEntry<bool>>();
+    private readonly object _lock = new object();
+    private Task _sending = Task.CompletedTask;
+
+    public SettingsSync(ConfigFile config, ManualLogSource log)
+    {
+        _config = config;
+        _log = log;
+    }
+
+    public void Start()
+    {
+        Add("RemoveFaceCoverRestrictions", "Face covers", true, "Masks, balaclavas and gas masks go with any headwear, headset or glasses.");
+        Add("RemoveEyewearRestrictions", "Eyewear", true, "Glasses and goggles go with any headwear, mask or face shield.");
+        Add("RemoveHeadsetRestrictions", "Headsets", true, "Headsets go with any headwear or mask.");
+        Add("RemoveHeadwearRestrictions", "Headwear", true, "Hats, helmets and helmet attachments go with any mask, headset or glasses.");
+        Add("RemoveBodyArmorRestrictions", "Body armor", false, "Body armor can be worn together with an armored rig.");
+        Add("RemoveWeaponPartRestrictions", "Weapon parts", false, "Weapon parts no longer conflict with each other or stop a stock from folding.");
+        Add("RemoveSecureContainerRestrictions", "Secure container", false, "Anything fits in a secure container.");
+        Add("RemoveContainerInContainerRestrictions", "Containers in containers", false, "Any case goes in any other case or backpack, full or empty, for example a filled meds case in a money case.");
+        Add("RemoveItemInContainerRestrictions", "Any item in containers", false, "Any item that isn't a container goes in any case, for example loose meds in a money case.");
+        Add("RemoveBackpackRestrictions", "Backpacks", false, "Any backpack goes in any other backpack, up to 100 deep, as long as there is enough free space.");
+        Add("RemoveSpecialSlotRestrictions", "Special slots", false, "Anything fits in the special slots.");
+        Add("RemoveHolsterRestrictions", "Holster", false, "Any gun fits in the holster. Melee weapons don't.");
+        Add("RemovePrimaryWeaponRestrictions", "Primary weapon slots", false, "Any gun fits in both primary weapon slots, pistols included. Melee weapons don't.");
+        Add("RemoveDropRestrictions", "Undroppable items", false, "Everything can be dropped in a raid, including your secure container and armband.");
+        Add("RemoveCarryLimitRestrictions", "Carry limits", false, "No limit on how many of an item you can carry, money included.");
+        Add("RemoveInsuranceRestrictions", "Insurance", false, "Everything can be insured, except what is in your secure container.");
+        Add("RemoveWeightRestrictions", "Weight", false, "Weight never slows you down, tires you out or makes you sluggish, however much you carry. You also gain no Strength from moving around overweight.");
+        Add("RemovePurchaseLimitRestrictions", "Trader purchase limits", false, "Buy as much as you want of everything traders sell. Fence is the exception: he sells single used items.");
+        Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
+        Add("RemoveFieldOfViewRestrictions", "Field of view", false, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it.", LiveSection);
+        Add("DropSecureContainerOnDeath", "Drop secure container", false, "You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.", DeathSection);
+        Add("DropSpecialSlotsOnDeath", "Drop special slots", false, "You lose what is in your special slots when you die. The head-mounted camera always stays.", DeathSection);
+
+        try
+        {
+            ReadFromServer(RequestHandler.GetJson("/restrictionremover/get"));
+        }
+        catch (Exception e)
+        {
+            _log.LogError("Could not get the settings from the server. Is the Configurable restrictions server mod installed? " + e.Message);
+            return;
+        }
+
+        foreach (var entry in _entries.Values)
+        {
+            entry.SettingChanged += (_, _) => Send();
+        }
+    }
+
+    public bool IsOn(string id) => _entries[id].Value;
+
+    public ConfigEntry<bool> Entry(string id) => _entries[id];
+
+    private void Add(string id, string name, bool standard, string description, string section = Section) =>
+        _entries[id] = _config.Bind(section, name, standard, section == Section ? description + " Restart the game for this to take effect." : description);
+
+    private void ReadFromServer(string json)
+    {
+        var values = _entries.Keys.ToDictionary(id => id, id => Regex.Match(json ?? "", "\"" + id + "\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase));
+        if (values.Values.Any(v => !v.Success))
+        {
+            throw new FormatException("The server gave an unexpected answer.");
+        }
+
+        foreach (var value in values)
+        {
+            _entries[value.Key].Value = bool.Parse(value.Value.Groups[1].Value);
+        }
+    }
+
+    // Sent in the background, one after another, so the menu never stalls and the last change always wins.
+    private void Send()
+    {
+        var json = "{" + string.Join(",", _entries.Select(e => "\"" + e.Key + "\":" + (e.Value.Value ? "true" : "false"))) + "}";
+        lock (_lock)
+        {
+            _sending = _sending.ContinueWith(_ =>
+            {
+                try
+                {
+                    var answer = RequestHandler.PostJson("/restrictionremover/set", json);
+                    if (string.IsNullOrEmpty(answer) || !answer.Contains("RemoveHeadwearRestrictions"))
+                    {
+                        throw new FormatException("The server gave an unexpected answer.");
+                    }
+
+                    _log.LogInfo("Settings saved. Restart the game for changed restrictions to take effect.");
+                }
+                catch (Exception e)
+                {
+                    _log.LogError("Could not save the settings on the server: " + e.Message);
+                }
+            }, TaskScheduler.Default);
+        }
+    }
+}

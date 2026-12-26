@@ -1,0 +1,81 @@
+{
+  // false = changes nothing, normal Tarkov rules.
+  // true  = that restriction is gone.
+  // You can also change these in game: press F12 and open Configurable restrictions. Restart the game afterwards.
+  // If you edit this file by hand, restart the server too.
+  // Clipping between head gear is fixed as far as possible. That part has its own switch in the F12 menu.
+
+  // Hats, helmets and helmet attachments (face shields, ear covers...) go with any mask, headset or glasses.
+  "RemoveHeadwearRestrictions": true,
+
+  // Masks, balaclavas, gas masks and so on go with any headwear, headset or glasses.
+  "RemoveFaceCoverRestrictions": true,
+
+  // Glasses and goggles go with any headwear, mask or face shield.
+  "RemoveEyewearRestrictions": true,
+
+  // Headsets go with any headwear or mask.
+  "RemoveHeadsetRestrictions": true,
+
+  // Body armor can be worn together with an armored rig / plate carrier.
+  "RemoveBodyArmorRestrictions": false,
+
+  // Weapon parts no longer conflict with each other, and no part stops a stock from folding or collapsing.
+  // Parts still have to fit the slot, and ammo rules stay the same.
+  "RemoveWeaponPartRestrictions": false,
+
+  // Anything fits in a secure container.
+  "RemoveSecureContainerRestrictions": false,
+
+  // Any case goes in any other case, full or empty, for example a filled meds case in a money case. Cases also go in any backpack.
+  // The money case still only takes money and cases, not loose meds. A container still can't go inside itself.
+  "RemoveContainerInContainerRestrictions": false,
+
+  // Any item that isn't a container goes in any case, for example loose meds in a money case.
+  "RemoveItemInContainerRestrictions": false,
+
+  // Any backpack goes in any other backpack, up to 100 deep (normally 7). The limit is there to keep the game from crashing.
+  // A backpack still needs enough free space.
+  "RemoveBackpackRestrictions": false,
+
+  // Anything fits in the special slots.
+  "RemoveSpecialSlotRestrictions": false,
+
+  // Any gun fits in the holster. Melee weapons don't.
+  "RemoveHolsterRestrictions": false,
+
+  // Any gun fits in both primary weapon slots, pistols included. Melee weapons don't.
+  "RemovePrimaryWeaponRestrictions": false,
+
+  // Everything can be dropped in a raid, including your secure container and armband. Pockets can't.
+  "RemoveDropRestrictions": false,
+
+  // No limit on how many of an item you can carry ("Exceeded the limit of item ... in the inventory"), money included.
+  "RemoveCarryLimitRestrictions": false,
+
+  // Everything can be insured: ammo, meds, food, money, melee weapons, keys and so on.
+  // Your secure container and everything in it can never be insured, no matter what this is set to.
+  "RemoveInsuranceRestrictions": false,
+
+  // Weight never slows you down, tires you out or makes you sluggish, however much you carry.
+  // You also gain no Strength from moving around overweight, because you never are.
+  "RemoveWeightRestrictions": false,
+
+  // Free look goes all the way around, and straight up and down.
+  "RemoveFreeLookRestrictions": false,
+
+  // The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75.
+  "RemoveFieldOfViewRestrictions": false,
+
+  // Buy as much as you want of everything traders sell. There is no limit until the next restock, and nothing runs out.
+  // Fence is the exception: he sells single used items.
+  "RemovePurchaseLimitRestrictions": false,
+
+  // These two are the other way around: true means you lose more when you die.
+
+  // You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.
+  "DropSecureContainerOnDeath": false,
+
+  // You lose what is in your special slots when you die. The head-mounted camera always stays.
+  "DropSpecialSlotsOnDeath": false
+}

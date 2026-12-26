@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build once per game version: dotnet build -p:Spt=4 and dotnet build -p:Spt=5 -->
+  <PropertyGroup>
+    <Spt Condition="'$(Spt)' == ''">5</Spt>
+    <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants Condition="'$(Spt)' == '5'">$(DefineConstants);SPT5</DefineConstants>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ConfigurableRestrictions</AssemblyName>
+    <Version>1.0.0</Version>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SptDir Condition="'$(Spt)' == '5'">C:\SPT\SPT_Runtime</SptDir>
+    <SptDir Condition="'$(Spt)' == '4'">C:\SPT 4.1.7\SPT_Runtime</SptDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="SPTarkov.Server.Core" HintPath="$(SptDir)\SPTarkov.Server.Core.dll" Private="false" />
+    <Reference Include="SPTarkov.DI" HintPath="$(SptDir)\SPTarkov.DI.dll" Private="false" />
+    <Reference Include="SPTarkov.Common" HintPath="$(SptDir)\SPTarkov.Common.dll" Private="false" />
+    <Reference Include="SemanticVersioning" HintPath="$(SptDir)\SemanticVersioning.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(SptDir)\0Harmony.dll" Private="false" />
+    <None Include="config.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

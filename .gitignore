@@ -1,0 +1,6 @@
+bin/
+obj/
+build/
+.vs/
+*.zip
+before-after.png
