@@ -49,7 +49,7 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveContainerInContainerRestrictions` | Any case goes in any other case or backpack | off |
 | `RemoveItemInContainerRestrictions` | Any loose item goes in any case | off |
 | `RemoveBackpackRestrictions` | Backpacks go in backpacks, up to 100 deep | off |
-| `RemoveSpecialSlotRestrictions` | Anything fits in the special slots | off |
+| `RemoveSpecialSlotRestrictions` | Anything fits in the special slots, full stacks included | off |
 | `RemoveHolsterRestrictions` | Any gun fits in the holster | off |
 | `RemovePrimaryWeaponRestrictions` | Any gun fits in the primary weapon slots | off |
 | `RemoveDropRestrictions` | Everything except pockets can be dropped in a raid | off |
@@ -59,6 +59,7 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveInertiaRestrictions` | You start, stop, turn and lean right away, however much you carry | off |
 | `RemoveFoundInRaidRestrictions` | Quests take any item, found in raid or not, daily and weekly quests included | off |
 | `RemoveRaidModdingRestrictions` | Any part comes off a weapon in a raid, vital parts included, unless you are wearing or holding that weapon | off |
+| `RemoveEquippedModdingRestrictions` | Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, outside of raids | off |
 | `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
 | `RemoveAimZoomRestrictions` | Your field of view stays the same when you aim. Scopes still magnify through the lens | off |
@@ -73,7 +74,7 @@ Two options work the other way around, and make you lose more when you die:
 | `DropSecureContainerOnDeath` | You lose your secure container and everything in it | off |
 | `DropSpecialSlotsOnDeath` | You lose what is in your special slots, except the head-mounted camera | off |
 
-The mod also reduces clipping between head gear worn together. That has its own switch in the F12 menu.
+The mod also reduces clipping: head gear worn together fits under each other, and your left arm no longer goes through the weapon when a foregrip is on its top or side. That has its own switch in the F12 menu.
 
 ## Install
 

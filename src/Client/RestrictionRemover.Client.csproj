@@ -9,7 +9,7 @@
     <Nullable>annotations</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ConfigurableRestrictions.Client</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <Game Condition="'$(Spt)' == '5'">C:\SPT</Game>

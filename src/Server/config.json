@@ -42,7 +42,7 @@
   // A backpack still needs enough free space.
   "RemoveBackpackRestrictions": false,
 
-  // Anything fits in the special slots.
+  // Anything fits in the special slots, full stacks included.
   "RemoveSpecialSlotRestrictions": false,
 
   // Any gun fits in the holster. Melee weapons don't.
@@ -76,6 +76,10 @@
   // Not on a weapon you are wearing or holding: move it to your backpack or the ground first.
   // A weapon with vital parts missing still can't be equipped.
   "RemoveRaidModdingRestrictions": false,
+
+  // Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, vital parts included. Only outside of raids.
+  // Put the vital parts back before a raid, or you can't use the weapon there.
+  "RemoveEquippedModdingRestrictions": false,
 
   // Free look goes all the way around, and straight up and down.
   "RemoveFreeLookRestrictions": false,

@@ -15,7 +15,7 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.2.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.3.0")]
 #if SPT5
 public class Plugin : BasePlugin
 {
@@ -27,14 +27,17 @@ public class Plugin : BasePlugin
         settings.Start();
         InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
+        SpecialSlotStacks.Start(Log, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
+        EquippedModding.Start(Log, settings.Entry("RemoveEquippedModdingRestrictions"));
         RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
         IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
         var runner = AddComponent<ClippingFixRunner>();
-        ClippingFix.Start(Config, Log, on => runner.enabled = on);
+        var fixClipping = ClippingFix.Start(Config, Log, on => runner.enabled = on);
+        GripHold.Start(Log, settings.Entry("RemoveRailRestrictions"), fixClipping);
     }
 }
 
@@ -57,12 +60,15 @@ public class Plugin : BaseUnityPlugin
         settings.Start();
         InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
         FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
+        SpecialSlotStacks.Start(Logger, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
+        EquippedModding.Start(Logger, settings.Entry("RemoveEquippedModdingRestrictions"));
         RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Logger, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
         StartCoroutine(AfterLoading());
-        ClippingFix.Start(Config, Logger, on => enabled = on);
+        var fixClipping = ClippingFix.Start(Config, Logger, on => enabled = on);
+        GripHold.Start(Logger, settings.Entry("RemoveRailRestrictions"), fixClipping);
     }
 
     // The other mods are only known once all of them are loaded, which is before the next frame.
@@ -123,7 +129,7 @@ internal sealed class SettingsSync
         Add("RemoveContainerInContainerRestrictions", "Containers in containers", false, "Any case goes in any other case or backpack, full or empty, for example a filled meds case in a money case.");
         Add("RemoveItemInContainerRestrictions", "Any item in containers", false, "Any item that isn't a container goes in any case, for example loose meds in a money case.");
         Add("RemoveBackpackRestrictions", "Backpacks", false, "Any backpack goes in any other backpack, up to 100 deep, as long as there is enough free space.");
-        Add("RemoveSpecialSlotRestrictions", "Special slots", false, "Anything fits in the special slots.");
+        Add("RemoveSpecialSlotRestrictions", "Special slots", false, "Anything fits in the special slots, full stacks included.");
         Add("RemoveHolsterRestrictions", "Holster", false, "Any gun fits in the holster. Melee weapons don't.");
         Add("RemovePrimaryWeaponRestrictions", "Primary weapon slots", false, "Any gun fits in both primary weapon slots, pistols included. Melee weapons don't.");
         Add("RemoveDropRestrictions", "Undroppable items", false, "Everything can be dropped in a raid, including your secure container and armband.");
@@ -136,6 +142,7 @@ internal sealed class SettingsSync
         Add("RemoveFleaItemRestrictions", "Flea market items", false, "Everything is for sale on the flea market, including what the game normally bans from it. You can sell all of it there too. Quest items, secure containers and items without a price are the exceptions.");
         Add("RemoveFleaLevelRestrictions", "Flea market level", false, "The flea market is open from level 1, for every item.");
         Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
+        Add("RemoveEquippedModdingRestrictions", "Mod equipped gear", false, "Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, vital parts included. Only outside of raids. Put the vital parts back before a raid, or you can't use the weapon there.", LiveSection);
         Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
         Add("RemoveAimZoomRestrictions", "Zoom when aiming", false, "Your field of view stays the same when you aim. Scopes still magnify what you see through the lens, but the lens itself looks smaller.", LiveSection);

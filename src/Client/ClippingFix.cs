@@ -49,12 +49,12 @@ internal static class ClippingFix
     private static int _next;
     private static Action<bool> _setRunning;
 
-    public static void Start(ConfigFile config, ManualLogSource log, Action<bool> setRunning)
+    public static ConfigEntry<bool> Start(ConfigFile config, ManualLogSource log, Action<bool> setRunning)
     {
         _log = log;
         _setRunning = setRunning;
         _enabled = config.Bind("Clipping", "Fix clipping", true,
-            "Tucks headsets, masks and glasses under whatever is worn over them. Works right away, no restart needed.");
+            "Tucks headsets, masks and glasses under whatever is worn over them, and keeps your left arm from going through the weapon when a foregrip is on its top or side. Works right away, no restart needed.");
         _harmony = new Harmony("com.vipe-exx2.restrictionremover");
         _enabled.SettingChanged += (_, _) => Try(() =>
         {
@@ -62,6 +62,7 @@ internal static class ClippingFix
             FindDressed();
         });
         Try(() => Switch(_enabled.Value));
+        return _enabled;
     }
 
     // While it is off nothing runs at all: no work per frame, and the game is not even hooked if it was off from the start.

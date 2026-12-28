@@ -17,6 +17,8 @@ internal static class FreeLook
 
 #if !SPT5
     private static readonly AccessTools.FieldRef<Player, float> Yaw = AccessTools.FieldRefAccess<Player, float>("_horizontal");
+    private static readonly AccessTools.FieldRef<Player, float> Pitch = AccessTools.FieldRefAccess<Player, float>("_vertical");
+    private static readonly AccessTools.FieldRef<Player, bool> Looking = AccessTools.FieldRefAccess<Player, bool>("_mouseLookControl");
 #endif
     private static ManualLogSource _log;
     private static ConfigEntry<bool> _enabled;
@@ -53,7 +55,7 @@ internal static class FreeLook
     }
 
     // The limits are shared by every character, so they are only lifted while the game works out where you look.
-    private static void BeforeLook(Player __instance, float __0, ref Limits __state)
+    private static void BeforeLook(Player __instance, float __0, float __1, ref Limits __state)
     {
         try
         {
@@ -74,6 +76,14 @@ internal static class FreeLook
 #endif
             var limits = VerticalLimits(__instance.Rotation.y, yaw - __0);
 
+            // While sprinting the game stops the head from going down as soon as the view points well below the horizon,
+            // which throws the view back up.
+            if (__instance.IsSprintEnabled)
+            {
+                before.Pitch = Mathf.Clamp(GetPitch(__instance) + __1, limits.x, limits.y);
+                before.CutOff = before.Pitch > 0.01f;
+            }
+
             __state = before;
             settings.MOUSE_LOOK_HORIZONTAL_LIMIT = new Vector2(-NoLimit, NoLimit);
             settings.MOUSE_LOOK_VERTICAL_LIMIT = limits;
@@ -84,7 +94,7 @@ internal static class FreeLook
         }
     }
 
-    private static void AfterLook(Limits __state)
+    private static void AfterLook(Player __instance, bool __2, Limits __state)
     {
         if (!__state.Changed)
         {
@@ -96,12 +106,34 @@ internal static class FreeLook
             var settings = EFTHardSettings.Instance;
             settings.MOUSE_LOOK_HORIZONTAL_LIMIT = __state.Horizontal;
             settings.MOUSE_LOOK_VERTICAL_LIMIT = __state.Vertical;
+            if (__state.CutOff)
+            {
+                // Once free look is let go, the view glides back like it does otherwise.
+                var pitch = IsLooking(__instance) || !__2 ? __state.Pitch : Mathf.Lerp(__state.Pitch, 0f, Time.deltaTime * 15f);
+                SetPitch(__instance, pitch);
+                __instance.HeadRotation = new Vector3(pitch, __instance.HeadRotation.y, 0f);
+                __instance.ProceduralWeaponAnimation.SetHeadRotation(__instance.HeadRotation);
+            }
         }
         catch (Exception e)
         {
             Report(e);
         }
     }
+
+#if SPT5
+    private static float GetPitch(Player player) => player._vertical;
+
+    private static void SetPitch(Player player, float value) => player._vertical = value;
+
+    private static bool IsLooking(Player player) => player._mouseLookControl;
+#else
+    private static float GetPitch(Player player) => Pitch(player);
+
+    private static void SetPitch(Player player, float value) => Pitch(player) = value;
+
+    private static bool IsLooking(Player player) => Looking(player);
+#endif
 
     private static float Wrap(float angle) => Mathf.Repeat(angle + 180f, 360f) - 180f;
 
@@ -127,5 +159,9 @@ internal static class FreeLook
         public bool Changed;
         public Vector2 Horizontal;
         public Vector2 Vertical;
+
+        /// <summary>Where the head points up or down, for when the game cuts it off.</summary>
+        public float Pitch;
+        public bool CutOff;
     }
 }

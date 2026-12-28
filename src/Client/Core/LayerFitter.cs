@@ -43,6 +43,9 @@ public static class LayerFitter
     /// <summary>Space kept above the skin wherever the item stays visible.</summary>
     private const float SkinRoom = 0.006f;
 
+    /// <summary>The least space above the skin, for parts that are squeezed under something else.</summary>
+    private const float SkinGap = 0.0015f;
+
     /// <summary>The same for a mask over a helmet: only its shell counts, its headband may run through the helmet.</summary>
     private const float ThinAngleOverHelmet = 0.2f;
 
@@ -57,6 +60,19 @@ public static class LayerFitter
 
     /// <summary>How quickly the pull fades out past the edge of the outer item, per radian.</summary>
     private const float Fade = 1.5f;
+
+    /// <summary>How far a strap may be raised to lie on top of what is worn under it. Anything deeper runs underneath on purpose.</summary>
+    private const float MaxLift = 0.022f;
+
+    /// <summary>How quickly a raised strap comes back down, in metres per radian.</summary>
+    private const float LiftFade = 0.05f;
+
+    /// <summary>Raising fades out between these heights (chin to neck), where a collar belongs over the straps.</summary>
+    private const float LiftFull = -0.085f;
+    private const float LiftNone = -0.11f;
+
+    /// <summary>Fabric is kept above the skin down to here, just below the ears. Collars further down hang loose anyway.</summary>
+    private const float SkinLowest = -0.03f;
 
     /// <summary>Orders the items from outermost to innermost and moves the points that would poke through.</summary>
     public static List<Layer> Fit(IEnumerable<Layer> worn)
@@ -96,7 +112,173 @@ public static class LayerFitter
             }
         }
 
+        LiftStraps(layers);
         return layers;
+    }
+
+    /// <summary>
+    /// Straps are too narrow to hide a dent in the fabric below them, so nothing is tucked under them. Instead they are
+    /// raised until they lie on top, inside to outside so that each item rests on the ones already placed.
+    /// </summary>
+    private static void LiftStraps(List<Layer> layers)
+    {
+        var below = new DirectionMap();
+        for (var i = layers.Count - 1; i >= 0; i--)
+        {
+            var layer = layers[i];
+            var reach = UprightReach(layer);
+            var solid = UprightSolid(layer);
+            if (layer.IsFaceCover)
+            {
+                // Fabric has to go over the ears as well. Straps and glasses may run behind them.
+                CoverSkin(layer, below);
+            }
+
+            if (i < layers.Count - 1 || layer.IsFaceCover)
+            {
+                // Between two corners a strap runs straight and can dip in again, hence more than one round.
+                for (var round = 0; round < 4 && Lift(layer, reach, below, solid); round++)
+                {
+                    reach = UprightReach(layer);
+                }
+            }
+
+            for (var d = 0; d < DirectionMap.Count; d++)
+            {
+                below.Values[d] = MathF.Max(below.Values[d], reach.Values[d]);
+            }
+        }
+    }
+
+    private static void CoverSkin(Layer layer, DirectionMap below)
+    {
+        for (var d = 0; d < DirectionMap.Count; d++)
+        {
+            var direction = DirectionMap.Directions[d];
+            var skin = DirectionMap.Center + (direction * HeadShape.Radius(direction));
+            if (layer.Solid[d] && skin.Y > SkinLowest && Cell(skin, out var cell, out var radius))
+            {
+                below.Values[cell] = MathF.Max(below.Values[cell], radius);
+            }
+        }
+    }
+
+    private static bool[] UprightSolid(Layer layer)
+    {
+        var solid = new bool[DirectionMap.Count];
+        for (var d = 0; d < DirectionMap.Count; d++)
+        {
+            if (layer.Solid[d] && Cell(DirectionMap.Center + (DirectionMap.Directions[d] * layer.Reach.Values[d]), out var cell, out _))
+            {
+                solid[cell] = true;
+            }
+        }
+
+        return solid;
+    }
+
+    private static bool Cell(Vector3 point, out int cell, out float radius)
+    {
+        var offset = Upright(point) - DirectionMap.Center;
+        radius = offset.Length();
+        cell = radius < 0.005f ? 0 : DirectionMap.IndexOf(offset / radius);
+        return radius >= 0.005f;
+    }
+
+    private static DirectionMap UprightReach(Layer layer)
+    {
+        var reach = new DirectionMap();
+        foreach (var part in layer.Parts)
+        {
+            reach.AddSurface(Array.ConvertAll(part.Points, Upright), part.Triangles);
+        }
+
+        return reach;
+    }
+
+    /// <summary>
+    /// Bends space so that below the middle of the head, directions run level instead of diagonally down. Seen from the
+    /// middle of the head, a strap at the neck would otherwise seem to lie below the collar further down.
+    /// </summary>
+    private static Vector3 Upright(Vector3 point)
+    {
+        var offset = point - DirectionMap.Center;
+        if (offset.Y >= 0f)
+        {
+            return point;
+        }
+
+        var level = new Vector3(offset.X, 0f, offset.Z);
+        var radius = level.Length();
+        if (radius < 0.005f)
+        {
+            return DirectionMap.Center;
+        }
+
+        var angle = MathF.Max(offset.Y / 0.14f, -1.5f);
+        return DirectionMap.Center + (level * MathF.Cos(angle)) + new Vector3(0f, MathF.Sin(angle) * radius, 0f);
+    }
+
+    private static bool Lift(Layer layer, DirectionMap reach, DirectionMap below, bool[] solid)
+    {
+        var lift = new DirectionMap();
+        var needed = false;
+        for (var d = 0; d < DirectionMap.Count; d++)
+        {
+            // Only the straps of a helmet give way, never its shell.
+            if (reach.Values[d] <= 0f || below.Values[d] <= 0f || (layer.IsHelmet && solid[d]))
+            {
+                continue;
+            }
+
+            var highest = below.Values[d];
+            for (var n = d * 8; n < (d * 8) + 8; n++)
+            {
+                highest = MathF.Max(highest, below.Values[DirectionMap.Neighbours[n]]);
+            }
+
+            var missing = highest + (Gap * 0.5f) - reach.Values[d];
+            // Close is fine, just like when tucking in.
+            if (missing > Gap * 0.2f && missing < 2f * MaxLift)
+            {
+                // Stored negative, because Spread lets low values flow outwards.
+                lift.Values[d] = -MathF.Min(missing, (2f * MaxLift) - missing);
+                needed = true;
+            }
+        }
+
+        if (!needed)
+        {
+            return false;
+        }
+
+        Spread(lift, LiftFade);
+        var moved = false;
+        foreach (var part in layer.Parts)
+        {
+            var points = (Vector3[])part.Points.Clone();
+            for (var i = 0; i < points.Length; i++)
+            {
+                var direction = Upright(points[i]) - DirectionMap.Center;
+                var outward = points[i] - new Vector3(0f, MathF.Min(points[i].Y, DirectionMap.Center.Y), DirectionMap.Center.Z);
+                if (direction.Length() < 0.005f || outward.Length() < 0.005f)
+                {
+                    continue;
+                }
+
+                var share = Math.Clamp((points[i].Y - LiftNone) / (LiftFull - LiftNone), 0f, 1f);
+                var amount = -lift.Sample(Vector3.Normalize(direction)) * share;
+                if (amount >= 0.0001f)
+                {
+                    points[i] += Vector3.Normalize(outward) * amount;
+                    part.Moved = moved = true;
+                }
+            }
+
+            part.Points = points;
+        }
+
+        return moved;
     }
 
     private static List<Layer> Order(List<Layer> layers)
@@ -366,6 +548,8 @@ public static class LayerFitter
                     floor = MathF.Min(floor, above - (Gap * 0.4f));
                 }
 
+                floor = MathF.Max(floor, HeadShape.Radius(direction) + SkinGap);
+
                 target = MathF.Max(target, MathF.Min(radius, floor));
 
                 points[i] = DirectionMap.Center + (direction * target);
@@ -404,8 +588,8 @@ public static class LayerFitter
             }
             else
             {
-                // Close to the skin the gap may shrink, rather than letting the skin show through.
-                limit = MathF.Max(limit, MathF.Min(skin + 0.004f, limit + Gap - 0.0005f));
+                // Never into the skin. If that leaves too little room, the outer item is raised afterwards.
+                limit = MathF.Max(limit, MathF.Min(top, skin + SkinGap));
             }
 
             if (limit > skin + 0.001f)
@@ -415,7 +599,7 @@ public static class LayerFitter
             }
             else
             {
-                target = hidden ? radius * share : radius;
+                target = radius;
             }
 
             return DirectionMap.Center + (direction * target);
