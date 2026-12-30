@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Configuration;
@@ -15,7 +16,7 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin(Plugin.Guid, "Configurable restrictions", "1.3.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "2.0.0")]
 #if SPT5
 public class Plugin : BasePlugin
 {
@@ -26,7 +27,7 @@ public class Plugin : BasePlugin
         var settings = new SettingsSync(Config, Log);
         settings.Start();
         InventoryFixes.Start(Log, settings.IsOn("RemoveInsuranceRestrictions"));
-        FreeLook.Start(Log, settings.Entry("RemoveFreeLookRestrictions"));
+        FreeLook.Start(Log, settings.Slider("RemoveFreeLookRestrictions"));
         SpecialSlotStacks.Start(Log, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         EquippedModding.Start(Log, settings.Entry("RemoveEquippedModdingRestrictions"));
@@ -34,7 +35,11 @@ public class Plugin : BasePlugin
         AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
         // The other mods are only known once all of them are loaded.
-        IL2CPPChainloader.Instance.Finished += () => FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
+        IL2CPPChainloader.Instance.Finished += () =>
+        {
+            FieldOfView.MakeRoomFor(IL2CPPChainloader.Instance.Plugins.Values.Select(plugin => plugin.Metadata), Config);
+            ClippingFix.TakeOver();
+        };
         var runner = AddComponent<ClippingFixRunner>();
         var fixClipping = ClippingFix.Start(Config, Log, on => runner.enabled = on);
         GripHold.Start(Log, settings.Entry("RemoveRailRestrictions"), fixClipping);
@@ -59,7 +64,7 @@ public class Plugin : BaseUnityPlugin
         var settings = new SettingsSync(Config, Logger);
         settings.Start();
         InventoryFixes.Start(Logger, settings.IsOn("RemoveInsuranceRestrictions"));
-        FreeLook.Start(Logger, settings.Entry("RemoveFreeLookRestrictions"));
+        FreeLook.Start(Logger, settings.Slider("RemoveFreeLookRestrictions"));
         SpecialSlotStacks.Start(Logger, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         EquippedModding.Start(Logger, settings.Entry("RemoveEquippedModdingRestrictions"));
@@ -76,6 +81,7 @@ public class Plugin : BaseUnityPlugin
     {
         yield return null;
         FieldOfView.MakeRoomFor(BepInEx.Bootstrap.Chainloader.PluginInfos.Values.Select(plugin => plugin.Metadata), Config);
+        ClippingFix.TakeOver();
     }
 
     private void Update() => ClippingFix.Tick();
@@ -92,8 +98,12 @@ internal sealed class SettingsSync
     private readonly ConfigFile _config;
     private readonly ManualLogSource _log;
     private readonly Dictionary<string, ConfigEntry<bool>> _entries = new Dictionary<string, ConfigEntry<bool>>();
+    private readonly Dictionary<string, ConfigEntry<int>> _sliders = new Dictionary<string, ConfigEntry<int>>();
     private readonly object _lock = new object();
+    // Dragging a slider changes it many times a second, so only where it ends up is sent.
+    private const int SliderPause = 400;
     private Task _sending = Task.CompletedTask;
+    private int _lastSend;
 
     public SettingsSync(ConfigFile config, ManualLogSource log)
     {
@@ -143,7 +153,7 @@ internal sealed class SettingsSync
         Add("RemoveFleaLevelRestrictions", "Flea market level", false, "The flea market is open from level 1, for every item.");
         Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
         Add("RemoveEquippedModdingRestrictions", "Mod equipped gear", false, "Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, vital parts included. Only outside of raids. Put the vital parts back before a raid, or you can't use the weapon there.", LiveSection);
-        Add("RemoveFreeLookRestrictions", "Free look", false, "Free look goes all the way around, and straight up and down.", LiveSection);
+        AddSlider("RemoveFreeLookRestrictions", "Free look range", "How much further you can look around with free look. 0 is the normal game, 100 goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
         Add("RemoveAimZoomRestrictions", "Zoom when aiming", false, "Your field of view stays the same when you aim. Scopes still magnify what you see through the lens, but the lens itself looks smaller.", LiveSection);
         Add("DropSecureContainerOnDeath", "Drop secure container", false, "You lose your secure container and everything in it when you die. It can't be insured, so it is gone for good.", DeathSection);
@@ -163,19 +173,30 @@ internal sealed class SettingsSync
         {
             entry.SettingChanged += (_, _) => Send();
         }
+
+        foreach (var slider in _sliders.Values)
+        {
+            slider.SettingChanged += (_, _) => Send(SliderPause);
+        }
     }
 
     public bool IsOn(string id) => _entries[id].Value;
 
     public ConfigEntry<bool> Entry(string id) => _entries[id];
 
+    public ConfigEntry<int> Slider(string id) => _sliders[id];
+
     private void Add(string id, string name, bool standard, string description, string section = Section) =>
         _entries[id] = _config.Bind(section, name, standard, section == Section ? description + " Restart the game for this to take effect." : description);
+
+    private void AddSlider(string id, string name, string description, string section) =>
+        _sliders[id] = _config.Bind(section, name, 0, new ConfigDescription(description, new AcceptableValueRange<int>(0, 100)));
 
     private void ReadFromServer(string json)
     {
         var values = _entries.Keys.ToDictionary(id => id, id => Regex.Match(json ?? "", "\"" + id + "\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase));
-        if (values.Values.Any(v => !v.Success))
+        var numbers = _sliders.Keys.ToDictionary(id => id, id => Regex.Match(json ?? "", "\"" + id + "\"\\s*:\\s*(\\d{1,3})\\b"));
+        if (values.Values.Concat(numbers.Values).Any(v => !v.Success))
         {
             throw new FormatException("The server gave an unexpected answer.");
         }
@@ -184,16 +205,34 @@ internal sealed class SettingsSync
         {
             _entries[value.Key].Value = bool.Parse(value.Value.Groups[1].Value);
         }
+
+        foreach (var number in numbers)
+        {
+            _sliders[number.Key].Value = int.Parse(number.Value.Groups[1].Value);
+        }
     }
 
     // Sent in the background, one after another, so the menu never stalls and the last change always wins.
-    private void Send()
+    private void Send(int pause = 0)
     {
-        var json = "{" + string.Join(",", _entries.Select(e => "\"" + e.Key + "\":" + (e.Value.Value ? "true" : "false"))) + "}";
+        var json = "{" + string.Join(",", _entries.Select(e => "\"" + e.Key + "\":" + (e.Value.Value ? "true" : "false"))
+            .Concat(_sliders.Select(s => "\"" + s.Key + "\":" + s.Value.Value))) + "}";
         lock (_lock)
         {
+            var number = ++_lastSend;
             _sending = _sending.ContinueWith(_ =>
             {
+                if (pause > 0 && Volatile.Read(ref _lastSend) == number)
+                {
+                    Thread.Sleep(pause);
+                }
+
+                // Everything is sent each time, so a newer change makes this one unnecessary.
+                if (Volatile.Read(ref _lastSend) != number)
+                {
+                    return;
+                }
+
                 try
                 {
                     var answer = RequestHandler.PostJson("/restrictionremover/set", json);

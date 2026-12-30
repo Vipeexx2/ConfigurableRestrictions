@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RestrictionRemover.Client;
 
-/// <summary>Lets you look in every direction with free look. Bots keep the normal limits.</summary>
+/// <summary>Lets you look further with free look: 0 is the game's own limits, 100 is every direction. Bots keep the normal limits.</summary>
 internal static class FreeLook
 {
     // Far beyond any angle, because the game also uses this number to reduce how far down you can look.
@@ -21,22 +21,22 @@ internal static class FreeLook
     private static readonly AccessTools.FieldRef<Player, bool> Looking = AccessTools.FieldRefAccess<Player, bool>("_mouseLookControl");
 #endif
     private static ManualLogSource _log;
-    private static ConfigEntry<bool> _enabled;
+    private static ConfigEntry<int> _range;
     private static bool _patched;
     private static bool _reported;
 
-    public static void Start(ManualLogSource log, ConfigEntry<bool> enabled)
+    public static void Start(ManualLogSource log, ConfigEntry<int> range)
     {
         _log = log;
-        _enabled = enabled;
-        _enabled.SettingChanged += (_, _) => Patch();
+        _range = range;
+        _range.SettingChanged += (_, _) => Patch();
         Patch();
     }
 
-    // Only hooks into the game once the option is on.
+    // Only hooks into the game once the slider is above 0.
     private static void Patch()
     {
-        if (_patched || !_enabled.Value)
+        if (_patched || _range.Value <= 0)
         {
             return;
         }
@@ -55,11 +55,11 @@ internal static class FreeLook
     }
 
     // The limits are shared by every character, so they are only lifted while the game works out where you look.
-    private static void BeforeLook(Player __instance, float __0, float __1, ref Limits __state)
+    private static void BeforeLook(Player __instance, ref float __0, float __1, ref Limits __state)
     {
         try
         {
-            if (!_enabled.Value || __instance.IsAI)
+            if (_range.Value <= 0 || __instance.IsAI)
             {
                 return;
             }
@@ -74,7 +74,20 @@ internal static class FreeLook
             ref var yaw = ref Yaw(__instance);
             yaw = Wrap(yaw);
 #endif
-            var limits = VerticalLimits(__instance.Rotation.y, yaw - __0);
+            var range = Mathf.Clamp01(_range.Value / 100f);
+            // The game narrows how far you can look to the sides while you aim.
+            var aiming = __instance.HandsController != null && __instance.HandsController.IsAiming ? settings.MOUSE_LOOK_LIMIT_IN_AIMING_COEF : 1f;
+            if (range < 1f)
+            {
+                __0 = StopAt(yaw, __0, before.Horizontal * aiming, range);
+            }
+
+            // The normal limits can tip the view over too, when you already look almost straight up or down.
+            var full = VerticalLimits(__instance.Rotation.y, yaw - __0);
+            var normal = new Vector2(Mathf.Max(before.Vertical.x, full.x), Mathf.Min(before.Vertical.y, full.y));
+            var limits = Vector2.Lerp(normal, full, range);
+            // The game also uses the horizontal limit to make you look less far down the further you look to the side. That fades out along the slider.
+            var fade = range < 1f ? Mathf.Lerp(before.Horizontal.y * aiming, 180f, range) / (1f - range) : NoLimit;
 
             // While sprinting the game stops the head from going down as soon as the view points well below the horizon,
             // which throws the view back up.
@@ -82,10 +95,11 @@ internal static class FreeLook
             {
                 before.Pitch = Mathf.Clamp(GetPitch(__instance) + __1, limits.x, limits.y);
                 before.CutOff = before.Pitch > 0.01f;
+                before.Fade = fade;
             }
 
             __state = before;
-            settings.MOUSE_LOOK_HORIZONTAL_LIMIT = new Vector2(-NoLimit, NoLimit);
+            settings.MOUSE_LOOK_HORIZONTAL_LIMIT = new Vector2(-NoLimit, fade / aiming);
             settings.MOUSE_LOOK_VERTICAL_LIMIT = limits;
         }
         catch (Exception e)
@@ -111,7 +125,8 @@ internal static class FreeLook
                 // Once free look is let go, the view glides back like it does otherwise.
                 var pitch = IsLooking(__instance) || !__2 ? __state.Pitch : Mathf.Lerp(__state.Pitch, 0f, Time.deltaTime * 15f);
                 SetPitch(__instance, pitch);
-                __instance.HeadRotation = new Vector3(pitch, __instance.HeadRotation.y, 0f);
+                var side = __instance.HeadRotation.y / __state.Fade;
+                __instance.HeadRotation = new Vector3(pitch * (1f - side * side), __instance.HeadRotation.y, 0f);
                 __instance.ProceduralWeaponAnimation.SetHeadRotation(__instance.HeadRotation);
             }
         }
@@ -134,6 +149,14 @@ internal static class FreeLook
 
     private static bool IsLooking(Player player) => Looking(player);
 #endif
+
+    // Shortens a sideways movement so it ends at the edge. Never to exactly 0, because that tells the game you stopped looking around.
+    internal static float StopAt(float yaw, float move, Vector2 normal, float range)
+    {
+        var target = Mathf.Clamp(yaw - move, Mathf.Lerp(normal.x, -180f, range), Mathf.Lerp(normal.y, 180f, range));
+        var allowed = yaw - target;
+        return allowed == 0f && move != 0f ? Mathf.Sign(move) * 0.0001f : allowed;
+    }
 
     private static float Wrap(float angle) => Mathf.Repeat(angle + 180f, 360f) - 180f;
 
@@ -163,5 +186,8 @@ internal static class FreeLook
         /// <summary>Where the head points up or down, for when the game cuts it off.</summary>
         public float Pitch;
         public bool CutOff;
+
+        /// <summary>How far to the side the head no longer points down at all.</summary>
+        public float Fade;
     }
 }

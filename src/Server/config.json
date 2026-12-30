@@ -1,6 +1,7 @@
 {
   // false = changes nothing, normal Tarkov rules.
   // true  = that restriction is gone.
+  // Free look is a number from 0 to 100 instead.
   // You can also change these in game: press F12 and open Configurable restrictions. Restart the game afterwards.
   // If you edit this file by hand, restart the server too.
   // Clipping between head gear is fixed as far as possible. That part has its own switch in the F12 menu.
@@ -81,8 +82,9 @@
   // Put the vital parts back before a raid, or you can't use the weapon there.
   "RemoveEquippedModdingRestrictions": false,
 
-  // Free look goes all the way around, and straight up and down.
-  "RemoveFreeLookRestrictions": false,
+  // How much further you can look around with free look, from 0 to 100.
+  // 0 is the normal game, 100 goes all the way around, and straight up and down.
+  "RemoveFreeLookRestrictions": 0,
 
   // The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75.
   // Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix.

@@ -44,8 +44,7 @@ internal static class ClippingFix
     private static Harmony _harmony;
     private static ManualLogSource _log;
     private static ConfigEntry<bool> _enabled;
-    private static bool _hooked;
-    private static bool _tookOver;
+    private static ConfigEntry<int> _speed;
     private static int _next;
     private static Action<bool> _setRunning;
 
@@ -54,51 +53,32 @@ internal static class ClippingFix
         _log = log;
         _setRunning = setRunning;
         _enabled = config.Bind("Clipping", "Fix clipping", true,
-            "Tucks headsets, masks and glasses under whatever is worn over them, and keeps your left arm from going through the weapon when a foregrip is on its top or side. Works right away, no restart needed.");
+            "Tucks headsets, masks and glasses under whatever is worn over them, and keeps your left arm from going through the weapon when a foregrip is on its top or side. Works right away, no restart needed. With Dual Face Cover installed, its Fix Clipping switch changes along with this one.");
+        _speed = config.Bind("Clipping", "Clipping fix speed", 1, new ConfigDescription("How many processor cores may work on an outfit you have not worn since the game started. Higher shows the fix a little sooner. Don't expect 8 to be 8x faster, because part of the work can't be split up. Warning: expect bugs with more than 4 cores. 1 is the gentlest for your frame rate. Works right away.", new AcceptableValueRange<int>(1, 8)));
+        SurfaceReach.Threads = _speed.Value;
+        _speed.SettingChanged += (_, _) => SurfaceReach.Threads = _speed.Value;
         _harmony = new Harmony("com.vipe-exx2.restrictionremover");
-        _enabled.SettingChanged += (_, _) => Try(() =>
+        _enabled.SettingChanged += (_, _) => Try(() => Switch(_enabled.Value));
+        Try(() =>
         {
+            _harmony.Patch(AccessTools.Method(typeof(SlotView), nameof(SlotView.CreateAndParent)), postfix: Hook(nameof(AfterCreate)));
+            _harmony.Patch(AccessTools.Method(typeof(SlotView), nameof(SlotView.DestroyCurrentModel)), prefix: Hook(nameof(BeforeDestroy)));
             Switch(_enabled.Value);
-            FindDressed();
         });
-        Try(() => Switch(_enabled.Value));
         return _enabled;
     }
 
-    // While it is off nothing runs at all: no work per frame, and the game is not even hooked if it was off from the start.
+    // While it is off there is no work per frame. What everyone wears is still noted, because the slots other mods add, such as
+    // the second one of DualFaceCover, could not be found again afterwards.
     private static void Switch(bool on)
     {
         _setRunning(on);
-        if (!on)
+        foreach (var outfit in Outfits)
         {
-            Outfits.ForEach(o => o.Restore());
-            Outfits.Clear();
-            Results.Clear();
-            ResultAges.Clear();
-            return;
-        }
-
-        if (!_hooked)
-        {
-            _hooked = true;
-            _harmony.Patch(AccessTools.Method(typeof(SlotView), nameof(SlotView.CreateAndParent)), postfix: Hook(nameof(AfterCreate)));
-            _harmony.Patch(AccessTools.Method(typeof(SlotView), nameof(SlotView.DestroyCurrentModel)), prefix: Hook(nameof(BeforeDestroy)));
-        }
-    }
-
-    // Characters that got dressed while it was off.
-    private static void FindDressed()
-    {
-        if (!_enabled.Value)
-        {
-            return;
-        }
-
-        foreach (var body in UnityEngine.Object.FindObjectsOfType<PlayerBody>())
-        {
-            for (var i = 0; i < (body.SlotViews?.Count ?? 0); i++)
+            outfit.NextCheck = 0f;
+            if (!on)
             {
-                Track(body.SlotViews.GetByIndex(i));
+                Try(outfit.Restore);
             }
         }
     }
@@ -108,21 +88,25 @@ internal static class ClippingFix
     // Called every frame while the fix is on. Looks at one character per frame at most, so more characters never means a slower frame.
     public static void Tick()
     {
-        if (!_tookOver)
-        {
-            _tookOver = true;
-            TakeOver();
-        }
-
         var now = Time.unscaledTime;
         for (var tries = Outfits.Count; tries > 0; tries--)
         {
             _next = _next + 1 < Outfits.Count ? _next + 1 : 0;
-            if (now >= Outfits[_next].NextCheck)
+            var outfit = Outfits[_next];
+            if (now < outfit.NextCheck)
             {
-                Check(_next, now);
-                return;
+                continue;
             }
+
+            if (outfit.Hidden)
+            {
+                // Looked at often, so that the fix is there soon after the character appears. This costs next to nothing.
+                outfit.NextCheck = now + BusyInterval;
+                continue;
+            }
+
+            Check(_next, now);
+            return;
         }
     }
 
@@ -148,32 +132,56 @@ internal static class ClippingFix
         }
     }
 
-    /// <summary>DualFaceCover has a smaller fix of its own for two face covers. Two fixes on the same meshes would fight.</summary>
-    private static void TakeOver()
+    /// <summary>
+    /// DualFaceCover has the same fix with a switch of its own. Two fixes on the same meshes would fight, so only this one runs,
+    /// and the two switches always change together. Called once every mod is loaded.
+    /// </summary>
+    public static void TakeOver()
     {
         Try(() =>
         {
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("DualFaceCover", StringComparison.Ordinal)))
             {
                 var refresh = assembly.GetType("DualFaceCover.Client.ClippingFix", false)?
                     .GetMethod("Refresh", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 if (refresh != null)
                 {
                     _harmony.Patch(refresh, prefix: Hook(nameof(InsteadOfDualFaceCover)));
-                    _log.LogInfo("DualFaceCover found, handling its clipping too.");
+                    Link(assembly);
+                    _log.LogInfo("DualFaceCover found. The Fix clipping switches of both mods now change together.");
                 }
             }
         });
     }
 
-    private static bool InsteadOfDualFaceCover() => !_enabled.Value;
+    private static void Link(Assembly dualFaceCover)
+    {
+        var plugin = dualFaceCover.GetType("DualFaceCover.Client.Plugin", false);
+        Link(_enabled, Setting<bool>(plugin, "FixClipping"));
+        Link(_speed, Setting<int>(plugin, "FixSpeed"));
+    }
+
+    private static ConfigEntry<T> Setting<T>(Type plugin, string name) =>
+        plugin?.GetProperty(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(null) as ConfigEntry<T>;
+
+    private static void Link<T>(ConfigEntry<T> own, ConfigEntry<T> other)
+    {
+        if (other == null)
+        {
+            return;
+        }
+
+        // Setting the value it already has does nothing, so the two can't keep answering each other.
+        other.Value = own.Value;
+        other.SettingChanged += (_, _) => own.Value = other.Value;
+        own.SettingChanged += (_, _) => other.Value = own.Value;
+    }
+
+    private static bool InsteadOfDualFaceCover() => false;
 
     private static void AfterCreate(SlotView __instance)
     {
-        if (_enabled.Value)
-        {
-            Try(() => Track(__instance));
-        }
+        Try(() => Track(__instance));
     }
 
     private static void Track(SlotView view)
@@ -189,6 +197,11 @@ internal static class ClippingFix
         var outfit = Outfits.FirstOrDefault(o => o.Body == body);
         if (outfit == null)
         {
+            if (!_enabled.Value)
+            {
+                Outfits.RemoveAll(o => o.Body == null || o.Items.Count == 0);
+            }
+
             Outfits.Add(outfit = new Outfit(body));
         }
 
@@ -307,6 +320,8 @@ internal static class ClippingFix
         private FittedMesh[] _toShow;
         private int _shown;
 
+        public bool Hidden => Body != null && Items.Count > 0 && !Body.gameObject.activeInHierarchy;
+
         public Outfit(PlayerBody body)
         {
             Body = body;
@@ -322,6 +337,8 @@ internal static class ClippingFix
                     Items[i].Restore();
                     Items.RemoveAt(i);
                     _settled = false;
+                    // What is being worked out still includes this item.
+                    _work = null;
                     _toShow = null;
                     NextCheck = 0f;
                 }
@@ -339,11 +356,6 @@ internal static class ClippingFix
         /// <summary>Returns how long to wait until the next call.</summary>
         public float Check()
         {
-            if (!Body.gameObject.activeInHierarchy)
-            {
-                return UnseenInterval;
-            }
-
             // One item can't clip with anything, so there is nothing to follow.
             if (Items.Count < 2)
             {
@@ -436,7 +448,7 @@ internal static class ClippingFix
             var key = new StringBuilder();
             foreach (var item in worn)
             {
-                key.Append(item.IsHelmet ? 'H' : 'I').Append(item.IsFaceCover ? 'F' : ' ').Append(string.Join("|", item.Files));
+                key.Append(item.IsHelmet ? 'H' : 'I').Append(item.IsFaceCover ? 'F' : item.IsHeadset ? 'E' : ' ').Append(string.Join("|", item.Files));
                 foreach (var mesh in item.Meshes)
                 {
                     var m = mesh.ToHead;
@@ -538,6 +550,7 @@ internal static class ClippingFix
             {
                 Name = _slot.ToString(),
                 IsFaceCover = _slot == EquipmentSlot.FaceCover,
+                IsHeadset = _slot == EquipmentSlot.Earpiece,
                 IsHelmet = _slot == EquipmentSlot.Headwear && IsHelmet(item),
                 Files = paths.Distinct().Select(FileOf).ToArray(),
                 Meshes = Parts.Where(p => p.Active).Select(p => p.Describe()).ToList(),

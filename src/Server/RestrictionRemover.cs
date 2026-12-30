@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using SPTarkov.DI.Annotations;
@@ -23,7 +24,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Configurable restrictions";
     public string Author { get; init; } = "Vipe_Exx2";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.3.0");
+    public SemanticVersioning.Version Version { get; init; } = new("2.0.0");
 #if SPT5
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 #else
@@ -60,7 +61,9 @@ public record ModConfig : IRequestData
     public bool RemoveFoundInRaidRestrictions { get; init; }
     public bool RemoveRaidModdingRestrictions { get; init; }
     public bool RemoveEquippedModdingRestrictions { get; init; }
-    public bool RemoveFreeLookRestrictions { get; init; }
+    /// <summary>From 0, the normal game, to 100, every direction.</summary>
+    [JsonConverter(typeof(PercentConverter))]
+    public int RemoveFreeLookRestrictions { get; init; }
     public bool RemoveFieldOfViewRestrictions { get; init; } = true;
     public bool RemoveAimZoomRestrictions { get; init; }
     public bool RemovePurchaseLimitRestrictions { get; init; }
@@ -68,6 +71,20 @@ public record ModConfig : IRequestData
     public bool RemoveFleaLevelRestrictions { get; init; }
     public bool DropSecureContainerOnDeath { get; init; }
     public bool DropSpecialSlotsOnDeath { get; init; }
+}
+
+/// <summary>Reads a slider. It also takes the true and false that it used to be before it became a slider.</summary>
+public class PercentConverter : JsonConverter<int>
+{
+    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType switch
+    {
+        JsonTokenType.True => 100,
+        JsonTokenType.False => 0,
+        JsonTokenType.Number => (int)Math.Clamp(reader.GetDouble(), 0, 100),
+        _ => throw new JsonException("Expected a number from 0 to 100."),
+    };
+
+    public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options) => writer.WriteNumberValue(value);
 }
 
 [Flags]
@@ -265,7 +282,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
     }
 
     private static string[] ActiveOptions(ModConfig config) => typeof(ModConfig).GetProperties()
-        .Where(p => p.GetValue(config) is true)
+        .Where(p => p.GetValue(config) is true or > 0)
         .Select(p => p.Name.StartsWith("Remove") ? p.Name["Remove".Length..^"Restrictions".Length] : p.Name)
         .ToArray();
 
@@ -390,10 +407,10 @@ internal static class ConfigFile
     public static void Save(string path, ModConfig config)
     {
         var text = File.ReadAllText(path);
-        foreach (var property in typeof(ModConfig).GetProperties().Where(p => p.PropertyType == typeof(bool)))
+        foreach (var property in typeof(ModConfig).GetProperties().Where(p => p.PropertyType == typeof(bool) || p.PropertyType == typeof(int)))
         {
-            var value = (bool)property.GetValue(config)! ? "true" : "false";
-            var pattern = $"(\"{property.Name}\"\\s*:\\s*)(true|false)";
+            var value = property.GetValue(config) is int number ? number.ToString() : (bool)property.GetValue(config)! ? "true" : "false";
+            var pattern = $"(\"{property.Name}\"\\s*:\\s*)(true|false|[0-9.]+)";
             if (!Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase))
             {
                 // Missing or damaged entry: fall back to a clean file.

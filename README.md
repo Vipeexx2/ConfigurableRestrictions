@@ -2,7 +2,7 @@
 
 An SPT mod that lets you switch off Tarkov's restrictions one by one. It works with SPT 4.1.7 and SPT 5.0, and covers items added by other mods too.
 
-Every option is a simple switch. `false` keeps the normal Tarkov rules, `true` removes that restriction.
+Every option is a simple switch, except free look, which is a slider. `false` keeps the normal Tarkov rules, `true` removes that restriction.
 
 ## Screenshots
 
@@ -60,7 +60,7 @@ An M4A1 stripped in the backpack during a raid, down to its lower half:
 | `RemoveFoundInRaidRestrictions` | Quests take any item, found in raid or not, daily and weekly quests included | off |
 | `RemoveRaidModdingRestrictions` | Any part comes off a weapon in a raid, vital parts included, unless you are wearing or holding that weapon | off |
 | `RemoveEquippedModdingRestrictions` | Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, outside of raids | off |
-| `RemoveFreeLookRestrictions` | Free look goes all the way around, and straight up and down | off |
+| `RemoveFreeLookRestrictions` | A slider from 0 to 100 for how much further you can look around with free look. 0 is the normal game, 100 goes all the way around, and straight up and down | 0 |
 | `RemoveFieldOfViewRestrictions` | The field of view slider goes from 20 to 150 instead of 50 to 75. Turns itself off when another field of view mod is installed, such as Fontaine's FOV Fix | on |
 | `RemoveAimZoomRestrictions` | Your field of view stays the same when you aim. Scopes still magnify through the lens | off |
 | `RemovePurchaseLimitRestrictions` | Buy as much as you want from every trader except Fence | off |
@@ -74,7 +74,7 @@ Two options work the other way around, and make you lose more when you die:
 | `DropSecureContainerOnDeath` | You lose your secure container and everything in it | off |
 | `DropSpecialSlotsOnDeath` | You lose what is in your special slots, except the head-mounted camera | off |
 
-The mod also reduces clipping: head gear worn together fits under each other, and your left arm no longer goes through the weapon when a foregrip is on its top or side. That has its own switch in the F12 menu.
+The mod also reduces clipping: head gear worn together fits under each other, and your left arm no longer goes through the weapon when a foregrip is on its top or side. That has its own switch in the F12 menu, and a slider from 1 to 8 for how many processor cores may work on it. Expect bugs with more than 4. With Dual Face Cover installed, the switch and the slider of both mods change together.
 
 ## Install
 
