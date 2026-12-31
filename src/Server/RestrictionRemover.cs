@@ -24,7 +24,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Configurable restrictions";
     public string Author { get; init; } = "Vipe_Exx2";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("2.0.0");
+    public SemanticVersioning.Version Version { get; init; } = new("2.0.1");
 #if SPT5
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 #else
@@ -61,6 +61,8 @@ public record ModConfig : IRequestData
     public bool RemoveFoundInRaidRestrictions { get; init; }
     public bool RemoveRaidModdingRestrictions { get; init; }
     public bool RemoveEquippedModdingRestrictions { get; init; }
+    public bool RemoveEquippedPlateRestrictions { get; init; } = true;
+    public bool RemoveTabSearchRestrictions { get; init; } = true;
     /// <summary>From 0, the normal game, to 100, every direction.</summary>
     [JsonConverter(typeof(PercentConverter))]
     public int RemoveFreeLookRestrictions { get; init; }
@@ -149,7 +151,7 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
                 Config = new ModConfig
                 {
                     RemoveHeadwearRestrictions = false, RemoveFaceCoverRestrictions = false, RemoveEyewearRestrictions = false, RemoveHeadsetRestrictions = false,
-                    RemoveFieldOfViewRestrictions = false,
+                    RemoveEquippedPlateRestrictions = false, RemoveTabSearchRestrictions = false, RemoveFieldOfViewRestrictions = false,
                 };
                 return Task.CompletedTask;
             }
@@ -162,21 +164,6 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
 
     private static ModConfig ReadConfig() => JsonSerializer.Deserialize<ModConfig>(File.ReadAllText(ConfigPath), JsonOptions) ?? new ModConfig();
 
-    internal void PrepareFlea()
-    {
-        lock (_lock)
-        {
-            try
-            {
-                flea.ApplyRules(ReadConfig());
-            }
-            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
-            {
-                // Reported when the rest loads.
-            }
-        }
-    }
-
     /// <summary>Called when a setting is changed in the F12 menu.</summary>
     public void Change(ModConfig config)
     {
@@ -187,8 +174,8 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
                 return;
             }
 
+            // Saved first, so the choice is kept even if applying it fails.
             Config = config;
-            Apply();
             try
             {
                 ConfigFile.Save(ConfigPath, config);
@@ -197,6 +184,8 @@ public class RestrictionRemoverMod(TemplateTable templates, GlobalTable globals,
             {
                 logger.LogError("[Configurable restrictions] Could not save config.json: {Error}", e.Message);
             }
+
+            Apply();
         }
     }
 

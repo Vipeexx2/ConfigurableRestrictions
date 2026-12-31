@@ -9,7 +9,7 @@
     <Nullable>annotations</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ConfigurableRestrictions.Client</AssemblyName>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <Game Condition="'$(Spt)' == '5'">C:\SPT</Game>
@@ -25,6 +25,7 @@
     <Reference Include="Il2Cppmscorlib" HintPath="$(Game)\BepInEx\interop\Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(Game)\BepInEx\interop\Assembly-CSharp.dll" Private="false" />
     <Reference Include="Comfort" HintPath="$(Game)\BepInEx\interop\Comfort.dll" Private="false" />
+    <Reference Include="CoreServices" HintPath="$(Game)\BepInEx\interop\CoreServices.dll" Private="false" />
     <Reference Include="Diz.Binding" HintPath="$(Game)\BepInEx\interop\Diz.Binding.dll" Private="false" />
     <Reference Include="BSG.GameSettings" HintPath="$(Game)\BepInEx\interop\BSG.GameSettings.dll" Private="false" />
     <Reference Include="Sirenix.Serialization" HintPath="$(Game)\BepInEx\interop\Sirenix.Serialization.dll" Private="false" />

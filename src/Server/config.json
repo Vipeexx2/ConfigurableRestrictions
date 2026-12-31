@@ -82,6 +82,14 @@
   // Put the vital parts back before a raid, or you can't use the weapon there.
   "RemoveEquippedModdingRestrictions": false,
 
+  // Take plates out of the armor or rig you are wearing and put others in during a raid, without taking it off first.
+  // Built-in armor stays in.
+  "RemoveEquippedPlateRestrictions": true,
+
+  // Searching a rig, body or container goes on when you switch to another tab of the inventory, such as Health.
+  // Closing the inventory still stops it.
+  "RemoveTabSearchRestrictions": true,
+
   // How much further you can look around with free look, from 0 to 100.
   // 0 is the normal game, 100 goes all the way around, and straight up and down.
   "RemoveFreeLookRestrictions": 0,

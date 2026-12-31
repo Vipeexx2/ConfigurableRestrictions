@@ -16,7 +16,7 @@ using SPT.Common.Http;
 
 namespace RestrictionRemover.Client;
 
-[BepInPlugin(Plugin.Guid, "Configurable restrictions", "2.0.0")]
+[BepInPlugin(Plugin.Guid, "Configurable restrictions", "2.0.1")]
 #if SPT5
 public class Plugin : BasePlugin
 {
@@ -31,6 +31,8 @@ public class Plugin : BasePlugin
         SpecialSlotStacks.Start(Log, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Log, settings.Entry("RemoveRaidModdingRestrictions"));
         EquippedModding.Start(Log, settings.Entry("RemoveEquippedModdingRestrictions"));
+        EquippedPlates.Start(Log, settings.Entry("RemoveEquippedPlateRestrictions"));
+        TabSearching.Start(Log, settings.Entry("RemoveTabSearchRestrictions"));
         RailAiming.Start(Log, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Log, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Log, settings.Entry("RemoveFieldOfViewRestrictions"));
@@ -68,6 +70,8 @@ public class Plugin : BaseUnityPlugin
         SpecialSlotStacks.Start(Logger, settings.Entry("RemoveSpecialSlotRestrictions"));
         RaidModding.Start(Logger, settings.Entry("RemoveRaidModdingRestrictions"));
         EquippedModding.Start(Logger, settings.Entry("RemoveEquippedModdingRestrictions"));
+        EquippedPlates.Start(Logger, settings.Entry("RemoveEquippedPlateRestrictions"));
+        TabSearching.Start(Logger, settings.Entry("RemoveTabSearchRestrictions"));
         RailAiming.Start(Logger, settings.Entry("RemoveRailRestrictions"));
         AimZoom.Start(Logger, settings.Entry("RemoveAimZoomRestrictions"));
         FieldOfView.Start(Logger, settings.Entry("RemoveFieldOfViewRestrictions"));
@@ -153,6 +157,8 @@ internal sealed class SettingsSync
         Add("RemoveFleaLevelRestrictions", "Flea market level", false, "The flea market is open from level 1, for every item.");
         Add("RemoveRaidModdingRestrictions", "Strip weapons in raid", false, "Take any part off a weapon in a raid, pistol grips and barrels included, and put it back. Not on a weapon you are wearing or holding: move it to your backpack or the ground first. A weapon with vital parts missing can't be equipped.", LiveSection);
         Add("RemoveEquippedModdingRestrictions", "Mod equipped gear", false, "Modding, Edit build and Disassemble also work on a weapon or armor you are wearing, vital parts included. Only outside of raids. Put the vital parts back before a raid, or you can't use the weapon there.", LiveSection);
+        Add("RemoveEquippedPlateRestrictions", "Swap plates on worn armor", true, "Take plates out of the armor or rig you are wearing and put others in during a raid, without taking it off first. Built-in armor stays in.", LiveSection);
+        Add("RemoveTabSearchRestrictions", "Keep searching", true, "Searching a rig, body or container goes on when you switch to another tab of the inventory, such as Health. Closing the inventory still stops it.", LiveSection);
         AddSlider("RemoveFreeLookRestrictions", "Free look range", "How much further you can look around with free look. 0 is the normal game, 100 goes all the way around, and straight up and down.", LiveSection);
         Add("RemoveFieldOfViewRestrictions", "Field of view", true, "The field of view slider in the game settings goes from 20 to 150 instead of 50 to 75. Reopen the game settings to see it. Turns itself off when another field of view mod is installed.", LiveSection);
         Add("RemoveAimZoomRestrictions", "Zoom when aiming", false, "Your field of view stays the same when you aim. Scopes still magnify what you see through the lens, but the lens itself looks smaller.", LiveSection);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Generators.Ragfair;
@@ -15,7 +16,7 @@ namespace RestrictionRemover;
 [Injectable(InjectionType.Singleton)]
 public class Flea(
     TemplateTable templates, GlobalTable globals, RagfairConfig config, RagfairAssortGenerator assorts,
-    RagfairOfferGenerator generator, RagfairOfferService offers, RagfairServerHelper helper)
+    RagfairOfferGenerator generator, RagfairOfferService offers, RagfairServerHelper helper, ILogger<Flea> logger)
 {
     private const int FirstLevel = 1;
 
@@ -27,8 +28,7 @@ public class Flea(
     private bool _anyLevel;
     private bool _filled;
 
-    /// <summary>Changes the rules only. Before the server fills the flea market, this is all it takes.</summary>
-    internal void ApplyRules(ModConfig settings)
+    private void ApplyRules(ModConfig settings)
     {
         if (settings.RemoveFleaItemRestrictions)
         {
@@ -53,7 +53,10 @@ public class Flea(
         _anyLevel = settings.RemoveFleaLevelRestrictions;
     }
 
-    /// <summary>Changes the rules, and the offers with them.</summary>
+    /// <summary>
+    /// Changes the rules, and the offers with them. Not used before the server has filled the flea market itself:
+    /// one broken item among the added ones would keep the server from starting.
+    /// </summary>
     internal void Apply(ModConfig settings)
     {
         var before = _everything;
@@ -139,9 +142,21 @@ public class Flea(
             _added.Add(id);
         }
 
-        if (missing.Count > 0)
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        try
         {
             generator.GenerateDynamicOffers(missing);
+        }
+        catch (AggregateException e)
+        {
+            // The server makes every offer on its own, so a broken item from another mod only costs its own offers.
+            logger.LogWarning(
+                "[Configurable restrictions] {Count} flea market offers could not be made, probably for a broken item from another mod: {Error}",
+                e.InnerExceptions.Count, e.InnerExceptions[0].Message);
         }
     }
 
@@ -164,15 +179,4 @@ public class Flea(
         offer.CreatedBy == OfferCreator.FakePlayer && offer.Items is { Count: > 0 };
 
     private static MongoId Root(SPTarkov.Server.Core.Models.Eft.Ragfair.RagfairOffer offer) => offer.Items![0].Template;
-}
-
-// Runs just before the server fills the flea market, so it does that with the right rules straight away.
-[Injectable(InjectionType.Singleton, TypePriority = OnLoadOrder.RagfairCallbacks - 1)]
-public class FleaPreparation(RestrictionRemoverMod mod) : IOnLoad
-{
-    public Task OnLoadAsync(CancellationToken cancellationToken)
-    {
-        mod.PrepareFlea();
-        return Task.CompletedTask;
-    }
 }
